@@ -1,0 +1,30 @@
+name: Dev grouping permit-links impact (read-only)
+# Runs the alias-fix branch's audit:permit-links against the Website build's
+# cached San Antonio list and the city's live permits; saves the report here.
+on:
+  push:
+    branches: ['claude/project-thread-jk7yyu']
+    paths: ['.github/workflows/dev-grouping-permit-links.yml']
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: claude/project-thread-jk7yyu-alias-fix, path: fix }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: fix/backend
+      - uses: actions/cache/restore@v4
+        with: { path: site/developments, key: devlists-none, restore-keys: devlists- }
+      - run: |
+          set -o pipefail
+          mkdir -p audit-sources
+          npm run --silent audit:permit-links -- --file ../../site/developments/san-antonio.json --out ../../audit-sources/permit-links.md
+        working-directory: fix/backend
+      - run: |
+          git config user.name github-actions; git config user.email actions@github.com
+          git add -f audit-sources/permit-links.md && git commit -m "Permit links impact report" && git push
