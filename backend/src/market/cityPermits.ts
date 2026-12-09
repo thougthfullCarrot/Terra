@@ -759,7 +759,7 @@ export interface PermitEvidence {
  * the same site. The address is the precondition, never the evidence: a
  * campus, a shopping center or a building with tenants holds many jobs.
  */
-export function permitEvidence(filing: Development, city: Development): PermitEvidence {
+export function permitEvidence(filing: Development, city: Development, siteNames: string[] = []): PermitEvidence {
   const reasons: string[] = [];
   let score = 0;
   const numbers = (city.aliases ?? []).filter((a) => /^[A-Z]{2,4}-[A-Z]{2,4}-/i.test(a) || /\d{4,}/.test(a));
@@ -777,10 +777,13 @@ export function permitEvidence(filing: Development, city: Development): PermitEv
   } else if (total !== city.cost && close(filing.cost, total, 0.05)) {
     score = Math.max(score, 2);
     reasons.push(`the permits' values add up to the filing's estimate ($${total.toLocaleString('en-US')})`);
+  } else if (close(filing.cost, city.cost, 0.15)) {
+    score = Math.max(score, 1);
+    reasons.push(`the permit's value ($${city.cost.toLocaleString('en-US')}) is within 15% of the filing's estimate`);
   }
   const place = addressWords(filing.address, city.address, ...(city.addresses ?? []));
   const own = stems(nameWords(`${filing.name} ${filing.facility ?? ''}`));
-  const theirs = [city.name, ...(city.aliases ?? []).filter((a) => !numbers.includes(a))].filter((n) => n && !isAddressName(n));
+  const theirs = [city.name, ...(city.aliases ?? []).filter((a) => !numbers.includes(a)), ...siteNames].filter((n) => n && !isAddressName(n));
   const shared = [...stems(nameWords(theirs.join(' ')))].filter((w) => own.has(w) && !stems(place).has(w));
   if (shared.length) {
     score = Math.max(score, 1);
@@ -797,9 +800,10 @@ export function permitEvidence(filing: Development, city: Development): PermitEv
  */
 export function matchPermitProject(
   city: Development,
-  filings: Development[]
+  filings: Development[],
+  siteNames: string[] = []
 ): { filing: Development; evidence: PermitEvidence; reason: string } | { filing: null; why: string } {
-  const scored = filings.map((filing) => ({ filing, evidence: permitEvidence(filing, city) })).filter((c) => c.evidence.score > 0);
+  const scored = filings.map((filing) => ({ filing, evidence: permitEvidence(filing, city, siteNames) })).filter((c) => c.evidence.score > 0);
   if (!scored.length) return { filing: null, why: filings.length ? 'no evidence beyond the address' : 'no filing at this site' };
   const fits = scored.filter((c) => !isTenantWork(c.filing));
   if (!fits.length) return { filing: null, why: 'only tenant or interior work at this site' };
@@ -855,10 +859,17 @@ export async function fetchCityPermitProjects(
       // a distinct job at a busy address is never hidden behind another filing.
       const joined = new Set<Development>();
       let unsure = 0;
-      for (const city of all) {
-        const site = (bySite.get(siteKey(city.address)) ?? []).filter((filing) => sameSite(record(filing), record(city, city.aliases ?? [])).same);
-        if (!site.length) continue;
-        const match = matchPermitProject(city, site);
+      const shared = all
+        .map((city) => ({ city, site: (bySite.get(siteKey(city.address)) ?? []).filter((filing) => sameSite(record(filing), record(city, city.aliases ?? [])).same) }))
+        .filter((c) => c.site.length);
+      // The names on the site's other building-type permits (site work, foundation,
+      // finish-out: "Complex Plans - HEB SA 53 C-Store/Car Wash"), as more name evidence.
+      const siteNames =
+        source.locate && shared.length
+          ? await source.locate(new Map(shared.map(({ city }) => [siteKey(city.address), city.address ?? ''])), now, http).catch(() => new Map<string, SitePoint>())
+          : new Map<string, SitePoint>();
+      for (const { city, site } of shared) {
+        const match = matchPermitProject(city, site, siteNames.get(siteKey(city.address))?.names ?? []);
         if (!match.filing) {
           unsure++;
           log(`${source.name} permit ${city.aliases?.[0] ?? city.id}: kept separate from ${site.map((f) => f.id).join(', ')} (${match.why})`);

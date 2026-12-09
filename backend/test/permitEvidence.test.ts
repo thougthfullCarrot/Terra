@@ -122,13 +122,14 @@ describe('city permits join a TABS filing only on evidence', () => {
     expect(lines.join('\n')).toMatch(/COM-BLG-PMT25-40200180: kept separate from .*equal evidence/);
   });
 
-  it('Freeport: a shell permit with no tie to either filing at the address stays listed on its own', async () => {
+  it('Freeport: the unit 165 shell permit goes only to the filing whose estimate is close to it, never to DP World', async () => {
     const dp = tabs({ id: 'TABS2026022183', name: 'DP World', facility: 'Freeport San Antonio', address: '5930 Freeport Rd, Von Ormy, TX 78073', cost: 800_000, work: 'Addition', scope: 'Additions to existing building' });
     const spec = tabs({ id: 'TABS2027002350', name: 'Freeport San Antonio Central Spec Office', facility: 'Building 4', address: '5930 Freeport Rd, San Antonio, TX 78073', cost: 550_000, scope: 'New spec office in existing building' });
     const { city } = await run([dp, spec], [row('COM-SHL-PMT26-40400009', 'Comm Shell Permit', 'Building No: NA; Unit No: 165', '5930 FREEPORT RD, City of San Antonio, TX 78073', 502_863, [-98.61802, 29.32182])]);
+    // $502,863 against $550,000: within 15%, and DP World is filed in Von Ormy, not the same site.
     expect(dp.aliases ?? []).toEqual([]);
-    expect(spec.aliases ?? []).toEqual([]);
-    expect(city.map((p) => p.aliases?.[0])).toEqual(['COM-SHL-PMT26-40400009']);
+    expect(spec.aliases).toContain('COM-SHL-PMT26-40400009');
+    expect(city).toEqual([]);
   });
 
   it('Schenck ES: portable building permits join the portables filing, not the annex', async () => {
