@@ -18,5 +18,7 @@ export const CONFIG = {
   // Shown next to the subscribe button, e.g. "$9/month". Set in Stripe; this is only the label.
   priceLabel: '',
   // Development reports (migration 0019): the map's "Report a development" form. Off until it is applied.
-  developmentReports: false
+  developmentReports: false,
+  // Reviewed development groups (site/development-groups.json) on the development map. Off until reviewed.
+  developmentGroups: false
 };

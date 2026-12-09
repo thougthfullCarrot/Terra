@@ -532,6 +532,7 @@ jobs:
           PRICE_LABEL: ${{ vars.PRICE_LABEL }}
           WATCHLISTS_ENABLED: ${{ vars.WATCHLISTS_ENABLED }}
           DEVELOPMENT_REPORTS_ENABLED: ${{ vars.DEVELOPMENT_REPORTS_ENABLED }}
+          DEVELOPMENT_GROUPS_ENABLED: ${{ vars.DEVELOPMENT_GROUPS_ENABLED }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ] || [ -z "$SERVICE_ROLE_KEY" ]; then
             # Production never falls back to an open site; only pull-request
@@ -553,7 +554,8 @@ jobs:
               billingPortalLink: process.env.STRIPE_BILLING_PORTAL_LINK || "",
               priceLabel: process.env.PRICE_LABEL || "",
               watchlists: process.env.WATCHLISTS_ENABLED === "true",
-              developmentReports: process.env.DEVELOPMENT_REPORTS_ENABLED === "true"
+              developmentReports: process.env.DEVELOPMENT_REPORTS_ENABLED === "true",
+              developmentGroups: process.env.DEVELOPMENT_GROUPS_ENABLED === "true"
             };
             require("fs").writeFileSync("../site/config.js",
               "// Written by site.yml from the repository variables.\nexport const CONFIG = " + JSON.stringify(config, null, 2) + ";\n");

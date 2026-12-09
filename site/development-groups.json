@@ -1,0 +1,179 @@
+{
+  "about": "Reviewed groups of related Development Map filings. Each group is written by hand from the original sources; nothing here is generated. A group id is assigned once and never reused or renumbered. To correct a group, edit its members or set status to \"withdrawn\" with a reason; never delete it. Filings, follows and links stay keyed by each filing's own id, so a withdrawn group leaves them untouched. Status \"candidate\" is shown as a proposed link pending review; \"approved\" after review; \"withdrawn\" is not shown. Shown only when the site's developmentGroups setting is on.",
+  "version": 1,
+  "rule": "A filing joins a group only with evidence beyond the address: an explicit reference (a filing's scope, facility or name naming the other work, or a shared job number), or a shared distinctive project name together with the same owner. Sharing an address, a campus or an owner alone never joins filings. Campuses (plants, distribution centers, business parks, school sites) are not groups in this version.",
+  "groups": [
+    {
+      "id": "DEV-SA-0001",
+      "market": "San Antonio",
+      "name": "The Merc Retail Development",
+      "status": "candidate",
+      "reviewed": "2026-12-09",
+      "why": "Both shell filings are named \"The Merc Retail Development\" (Building #1 & #2, Building #3), were registered the same day by the same owner, Shops at The Merc LLC, with the same architect and owner contact. The Sora Sushi filing names its facility \"Shops at the Merc Building #1\" and has the same owner and owner contact.",
+      "conflicts": [
+        "The shell filings list ZIP 78243; the tenant filing, the owner's address and the city's permits list 78249 for the same street.",
+        "The city's shell permits (COM-SHL-PMT25-40400053, -54 and -55) carry the same values as the two shell filings; they are the same work, not more cost."
+      ],
+      "members": [
+        {
+          "id": "TABS2025017471",
+          "role": "Shell buildings #1 and #2",
+          "evidence": "TDLR page: project \"THE MERC RETAIL DEVELOPMENT - BUILDING #1 & #2\", owner Shops at The Merc LLC (5810 UTSA Blvd), owner contact Derrick Burnett, design firm Open Studio Architecture, registered 4/24/2025."
+        },
+        {
+          "id": "TABS2025017477",
+          "role": "Shell building #3",
+          "evidence": "TDLR page: project \"THE MERC RETAIL DEVELOPMENT - BUILDING #3\", same owner, owner contact, design firm, filer and registration date as Buildings #1 & #2."
+        },
+        {
+          "id": "TABS2026023759",
+          "role": "Tenant improvement in Building #1",
+          "evidence": "TDLR page: facility \"Shops at the Merc Building #1\", 5734 UTSA Blvd Suites 105-107, owner shops at the Merc LLC, owner contact Derrick Burnett; scope \"Interior build-out for a 5,200 S.F. restaurant\"."
+        }
+      ],
+      "excluded": [
+        {
+          "id": "TABS2026019930",
+          "name": "Pur and Simple (5730 UTSA Blvd)",
+          "reason": "Same owner and the same street address as Building #3, but the filing never names the Merc or a building, and its owner contact differs. Likely a tenant of Building #3; left separate until a source says so."
+        }
+      ],
+      "sources": [
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2025017471",
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2025017477",
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2026023759",
+        "https://data.sanantonio.gov/dataset/building-permits"
+      ]
+    },
+    {
+      "id": "DEV-SA-0002",
+      "market": "San Antonio",
+      "name": "Black Family Hospitality, 1411 Alling St",
+      "status": "candidate",
+      "reviewed": "2026-12-09",
+      "why": "The hotel filing's scope says the hotel and restaurant sit \"over garage and bathhouse, both permitted separately\". The bathhouse filing has the same owner (4M Broadway LLC), owner contact, filer, architect (Kirksey) and completion date.",
+      "conflicts": [
+        "The garage the hotel filing mentions is not in TERRA's data, so this development is incomplete.",
+        "Both filings show only a ZIP-area location (not verified).",
+        "The city's finish-out permit COM-IFO-PMT26-40500071 at 1411 Alling, unit LL01, carries $8,396,005, the bathhouse filing's own estimate: the same work, not more cost."
+      ],
+      "members": [
+        {
+          "id": "TABS2026022871",
+          "role": "Hotel and restaurant (The Mandeville)",
+          "evidence": "TDLR page: scope \"Three story hotel and restaurant over garage and bathhouse, both permitted seperately\"; owner 4M Broadway LLC, owner contact Christina Black, architect Kirksey Architecture."
+        },
+        {
+          "id": "TABS2026012456",
+          "role": "Bathhouse (The Depths)",
+          "evidence": "TDLR page: same owner, owner contact, filer (Lindsay Abati), architect and completion date (6/16/2028) as the hotel; 1411 Alling Street Suite LL01."
+        }
+      ],
+      "excluded": [],
+      "sources": [
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2026022871",
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2026012456",
+        "https://data.sanantonio.gov/dataset/building-permits"
+      ]
+    },
+    {
+      "id": "DEV-SA-0003",
+      "market": "San Antonio",
+      "name": "COPT Potranco Building B",
+      "status": "candidate",
+      "reviewed": "2026-12-09",
+      "why": "Both filings are named \"COPT Potranco\" with facility \"Building B\", the same owner, owner contact, filer, tenant contact and architect (Gensler). The tenant finish-out's scope is work \"at an existing two-story core and shell building\", the other filing's building.",
+      "conflicts": [
+        "The city's shell, foundation and site permits at 1535 NW Crossroads each declare $54.3 million, which matches neither filing's estimate ($25 million shell, $50 million finish-out).",
+        "The finish-out is estimated to start Nov 4, 2027, near the shell's estimated completion (Nov 30, 2027). Both are estimates from the filings, not proof that work began."
+      ],
+      "members": [
+        {
+          "id": "TABS2026014988",
+          "role": "Core and shell",
+          "evidence": "TDLR page: \"COPT Potranco - Core Shell\", facility Building B, owner COPT San Antonio LP, owner contact Justin Burns, design firm Gensler."
+        },
+        {
+          "id": "TABS2026017435",
+          "role": "Tenant finish-out",
+          "evidence": "TDLR page: \"COPT Potranco - TI\", facility Building B, same owner, contacts and design firm; scope \"Tenant finish out work at an existing two-story core and shell building\"."
+        }
+      ],
+      "excluded": [],
+      "sources": [
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2026014988",
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2026017435",
+        "https://data.sanantonio.gov/dataset/building-permits"
+      ]
+    },
+    {
+      "id": "DEV-SA-0004",
+      "market": "San Antonio",
+      "name": "The Fund, Wurzbach Parkway (#26075)",
+      "status": "candidate",
+      "reviewed": "2026-12-09",
+      "why": "Both filings carry job number #26075 and the facility name \"The Fund - Wurzbach Parkway Development\", with the same owner, owner contact, filer and architect (RVK). They are successive bid packages: site work, then foundation and superstructure.",
+      "conflicts": [
+        "No City of San Antonio permits were found at 14819 Wurzbach Parkway, so the building's own permit (and any later packages) is not in TERRA's data yet.",
+        "Both filings show only a ZIP-area location (not verified)."
+      ],
+      "members": [
+        {
+          "id": "TABS2027003296",
+          "role": "Package I: site work",
+          "evidence": "TDLR page: \"#26075 - The Fund - Package I - Sitework\", owner Fire and Police Retiree Health Care Fund San Antonio, owner contact James Bounds, RVK Architecture."
+        },
+        {
+          "id": "TABS2027006084",
+          "role": "Package II: foundation and superstructure",
+          "evidence": "TDLR page: \"#26075 - The Fund - Package II - Foundation & Superstructure\", same facility, owner, contacts and design firm."
+        }
+      ],
+      "excluded": [],
+      "sources": [
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2027003296",
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2027006084"
+      ]
+    },
+    {
+      "id": "DEV-SA-0005",
+      "market": "San Antonio",
+      "name": "Cibolo Crossing Phase II",
+      "status": "candidate",
+      "reviewed": "2026-12-09",
+      "why": "The Phase II filing describes \"Building E1 (Sprouts cold dark shell)\". The Sprouts filing's facility is \"Cibolo Crossing\" and its scope is a build-to-suit Sprouts at Cibolo Crossing, at the same address and suite, with the same owner (Cromwell Street LLC), owner contact and filer.",
+      "conflicts": [
+        "The shell filing gives Building E1 as 23,672 sq ft; the Sprouts filing gives 24,439 sq ft.",
+        "The two filings name different architects (Nelsen Partners for the shell, Cuhaci Peterson for the store).",
+        "Cibolo publishes no permit data TERRA reads, so there is no city record to compare."
+      ],
+      "members": [
+        {
+          "id": "TABS2026012572",
+          "role": "Shell buildings E1 (Sprouts) and E2, site work",
+          "evidence": "TDLR page: \"Cibolo Crossing Phase II\", facility \"Building E1 (Sprouts cold dark shell): 23,672 ... and E2\", owner Cromwell Street LLC, owner contact Charles F. Hedges Jr."
+        },
+        {
+          "id": "TABS2026020339",
+          "role": "Sprouts store build-to-suit",
+          "evidence": "TDLR page: \"Sprouts Farmers Market- Cibolo, TX\", facility \"Cibolo Crossing\", scope \"New Build To Suite of a Sprouts Farmers Market at Cibolo Crossing\", same owner, owner contact and filer."
+        }
+      ],
+      "excluded": [],
+      "sources": [
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2026012572",
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2026020339"
+      ]
+    }
+  ],
+  "mustStaySeparate": [
+    { "ids": ["TABS2027001539", "TABS2026025188", "TABS2027004390"], "why": "Toyota TMMTX plant: separate construction jobs on one operating campus." },
+    { "ids": ["TABS2026023908", "TABS2027003482", "TABS2026007181"], "why": "H-E-B South Foster Rd campus: separate buildings, two owner entities." },
+    { "ids": ["TABS2026022183", "TABS2027002350"], "why": "Freeport San Antonio: different tenants and scopes on one industrial campus." },
+    { "ids": ["TABS2025025350", "TABS2025014226"], "why": "Target and Taco Bell at Loop 1604 and Marbach: different owners, intersection only." },
+    { "ids": ["TABS2025024893", "TABS2025023650"], "why": "Boerne Town Center Phase 2 and Sprouts Boerne: same address, no named link." },
+    { "ids": ["TABS2025023332", "TABS2026020777"], "why": "Abiso Galm Crossing and Take 5 Oil Change: different owner entities, likely an outparcel." },
+    { "ids": ["TABS2026013141", "TABS2027001942"], "why": "Interpark: different buildings and tenants in a business park." },
+    { "ids": ["TABS2025017477", "TABS2026019930"], "why": "Merc Building #3 and Pur and Simple: same owner and address, no named link (excluded from DEV-SA-0001)." }
+  ]
+}
