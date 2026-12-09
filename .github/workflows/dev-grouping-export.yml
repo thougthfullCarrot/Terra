@@ -20,6 +20,7 @@ jobs:
           ls -la site/developments site/market.json
           mkdir -p audit-export
           cp site/developments/san-antonio*.json audit-export/ || true
+          gzip -c site/market.json > audit-export/market.json.gz
           python3 -c "import json;d=json.load(open('site/market.json'));m=[x for x in d.get('markets',d if isinstance(d,list) else []) if 'San Antonio' in json.dumps(x)[:300]];json.dump(m,open('audit-export/market-sa.json','w'))" || true
           git config user.name github-actions; git config user.email actions@github.com
           git add -f audit-export && git commit -m "Audit export: San Antonio development data" && git push
