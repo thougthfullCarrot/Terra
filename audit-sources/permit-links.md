@@ -1,6 +1,6 @@
 # Permit links audit: San Antonio
 
-Build data as of 2026-12-09T04:58:22.664Z; city permits read live 2026-12-09T21:56:19.707Z.
+Build data as of 2026-12-09T04:58:22.664Z; city permits read live 2026-12-09T21:57:41.281Z.
 
 ## Summary
 
