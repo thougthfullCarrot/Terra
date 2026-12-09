@@ -664,6 +664,7 @@ export const isBuildingPermit = (permit: string | null | undefined) => /^COM-/i.
 
 export async function locateSanAntonio(sites: Map<string, string>, now: Date, options: FetchJsonOptions = {}): Promise<Map<string, SitePoint>> {
   const out = new Map<string, SitePoint>();
+  const names = new Map<string, string[]>();
   const numbers = [...new Set([...sites.keys()].map((k) => /^\d+/.exec(k)?.[0]).filter((n): n is string => !!n))];
   for (let i = 0; i < numbers.length; i += 25) {
     const like = numbers
@@ -683,15 +684,15 @@ export async function locateSanAntonio(sites: Map<string, string>, now: Date, op
     for (const row of rows) {
       const key = siteKey(row.ADDRESS);
       if (!sites.has(key)) continue;
+      // Every building permit's name at the site, whether or not that row has a point.
       const name = isBuildingPermit(row['PERMIT #']) ? projectName(row['PROJECT NAME']) : null;
-      const found = out.get(key);
+      const list = names.get(key) ?? [];
+      names.set(key, list);
+      if (name && !isAddressName(name) && !list.includes(name)) list.push(name);
+      if (out.has(key)) continue;
       const at = permitPoint(row);
-      if (found) {
-        if (name && !isAddressName(name) && !found.names.includes(name)) found.names.push(name);
-        continue;
-      }
       if (!at) continue;
-      out.set(key, { address: tidyAddress(row.ADDRESS), lat: at[0], lng: at[1], permit: row['PERMIT #'] ?? '', names: name && !isAddressName(name) ? [name] : [] });
+      out.set(key, { address: tidyAddress(row.ADDRESS), lat: at[0], lng: at[1], permit: row['PERMIT #'] ?? '', names: list });
     }
   }
   return out;
