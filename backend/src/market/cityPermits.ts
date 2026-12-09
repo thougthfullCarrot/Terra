@@ -845,6 +845,9 @@ export async function fetchCityPermitProjects(
   for (const source of sources) {
     if (!cities.includes(source.market)) continue;
     let projects: Development[] = [];
+    /** Sites already looked up for evidence, and what came back, so the point step does not ask again. */
+    const looked = new Map<string, SitePoint>();
+    const asked = new Set<string>();
     const here = tabs.filter((p) => p.city === source.market);
     try {
       // Candidates share a street number and name; only a proven same site (sameSite) lends a point.
@@ -865,12 +868,14 @@ export async function fetchCityPermitProjects(
         .filter((c) => c.site.length);
       // The names on the site's other building-type permits (site work, foundation,
       // finish-out: "Complex Plans - HEB SA 53 C-Store/Car Wash"), as more name evidence.
-      const siteNames =
-        source.locate && shared.length
-          ? await source.locate(new Map(shared.map(({ city }) => [siteKey(city.address), city.address ?? ''])), now, http).catch(() => new Map<string, SitePoint>())
-          : new Map<string, SitePoint>();
+      const sites = new Map(shared.map(({ city }) => [siteKey(city.address), city.address ?? '']));
+      const siteNames = source.locate && sites.size ? await source.locate(sites, now, http).catch(() => null) : null;
+      if (siteNames) {
+        for (const key of sites.keys()) asked.add(key);
+        for (const [key, point] of siteNames) looked.set(key, point);
+      }
       for (const { city, site } of shared) {
-        const match = matchPermitProject(city, site, siteNames.get(siteKey(city.address))?.names ?? []);
+        const match = matchPermitProject(city, site, looked.get(siteKey(city.address))?.names ?? []);
         if (!match.filing) {
           unsure++;
           log(`${source.name} permit ${city.aliases?.[0] ?? city.id}: kept separate from ${site.map((f) => f.id).join(', ')} (${match.why})`);
@@ -898,7 +903,8 @@ export async function fetchCityPermitProjects(
     const need = [...here, ...projects].filter((p) => (p.lat == null || p.approximate) && /^\d/.test(siteKey(p.address)));
     if (!need.length) continue;
     try {
-      const points = await source.locate(new Map(need.map((p) => [siteKey(p.address), p.address ?? ''])), now, http);
+      const rest = new Map(need.filter((p) => !asked.has(siteKey(p.address))).map((p) => [siteKey(p.address), p.address ?? '']));
+      const points = new Map([...looked, ...(rest.size ? await source.locate(rest, now, http) : [])]);
       let placed = 0;
       for (const p of need) {
         const point = points.get(siteKey(p.address));
@@ -910,7 +916,10 @@ export async function fetchCityPermitProjects(
         // when it shares a distinctive word with this project's own name.
         const place = addressWords(p.address, point.address);
         const own = nameWords(`${p.name} ${p.facility ?? ''}`);
-        addAliases(p, point.names.filter((n) => [...nameWords(n)].some((w) => own.has(w) && !place.has(w))));
+        // A city permit project named only by its address is the site's permits,
+        // so their building-permit names are its own ("Merc Retail Development").
+        const unnamed = p.source === 'city' && isAddressName(p.name);
+        addAliases(p, point.names.filter((n) => unnamed || [...nameWords(n)].some((w) => own.has(w) && !place.has(w))));
         if (!inMetro(p.city, [point.lat, point.lng])) continue;
         [p.lat, p.lng] = [point.lat, point.lng];
         p.approximate = false;
