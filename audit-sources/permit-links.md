@@ -1,15 +1,15 @@
 # Permit links audit: San Antonio
 
-Build data as of 2026-12-09T04:58:22.664Z; city permits read live 2026-12-09T21:52:36.697Z.
+Build data as of 2026-12-09T04:58:22.664Z; city permits read live 2026-12-09T21:56:19.707Z.
 
 ## Summary
 
-- TABS filings: 840. City permit projects listed before: 288; after: 297.
-- Filings that carried city permit numbers before: 50; after: 32.
-- Filings that lose at least one permit number: 19. Filings that keep some: 32. Filings that gain one: 0.
+- TABS filings: 840. City permit projects listed before: 288; after: 296.
+- Filings that carried city permit numbers before: 50; after: 33.
+- Filings that lose at least one permit number: 18. Filings that keep some: 33. Filings that gain one: 0.
 - Filings that carried non-permit names as aliases before: 24.
 - Filings pinned from a city permit point before: 28; after: 28.
-- City permit projects now listed that were hidden before: 9. Listed before but not now: 0.
+- City permit projects now listed that were hidden before: 8. Listed before but not now: 0.
 
 ## Permit numbers removed from filings
 
@@ -23,7 +23,6 @@ Build data as of 2026-12-09T04:58:22.664Z; city permits read live 2026-12-09T21:
 | TABS2025010451 | Hildebrand House & East Campus Improvements | COM-BLG-PMT25-40200503, COM-ADD-PMT25-39900078 | - |
 | TABS2027007142 | UT Health at the Rock | COM-SHL-PMT25-40400057 | - |
 | TABS2026007214 | New Office Warehouse Bldg | COM-BLG-PMT26-40200145 | - |
-| TABS2026011569 | HEB San Antonio 53 C-Store/FSCW | COM-BLG-PMT26-40200486, COM-BLG-PMT26-40200487, COM-BLG-PMT26-40200488 | - |
 | TABS2026018860 | Heritage Self Storage Units | COM-BLG-PMT26-40200429, COM-BLG-PMT26-40200430, COM-BLG-PMT26-40200431, COM-BLG-PMT26-40200432, COM-BLG-PMT26-40200433, COM-BLG-PMT26-40200434 | - |
 | TABS2026002923 | DIVINE REDEEMER PRESBYTERIAN CHURCH - BUILDING ADDITION | COM-ADD-PMT25-39900096 | - |
 | TABS2025020790 | Sprouts Farmers Market Interior | COM-SHL-PMT25-40400084, COM-SHL-PMT25-40400085 | - |
@@ -58,7 +57,6 @@ Build data as of 2026-12-09T04:58:22.664Z; city permits read live 2026-12-09T21:
 | COM-BLG-PMT25-40200180 | 1 Lone Star Pass, San Antonio, TX 78264 | $33,000,000 | TABS2027001539, TABS2026025188, TABS2027004390 (3 filings have equal evidence (TABS2027001539, TABS2026025188, TABS2027004390)) |
 | COM-SHL-PMT25-40400057 | 6111 Via Mercado, San Antonio, TX 78256 | $12,700,000 | TABS2027007142 (only tenant or interior work at this site) |
 | COM-BLG-PMT26-40200145 | 9023 Aero St, San Antonio, TX 78217 | $6,200,000 | TABS2026007214 (no evidence beyond the address) |
-| COM-BLG-PMT26-40200486 | 4426 E 1604 N, San Antonio, TX 78154 | $5,850,431 | TABS2026011569 (no evidence beyond the address) |
 | COM-SHL-PMT25-40400084 | 13455 Culebra Rd, San Antonio, TX 78253 | $3,779,332 | TABS2025020790 (no evidence beyond the address) |
 | COM-BLG-PMT26-40200319 | 101 Kate Schenck Ave, San Antonio, TX 78223 | $450,000 | TABS2026018813, TABS2026021375 (2 filings have equal evidence (TABS2026018813, TABS2026021375)) |
 | COM-BLG-PMT25-40200503 | 2419 Mccullough Ave, San Antonio, TX 78212 | $300,000 | no TABS filing at a same site |
@@ -76,12 +74,11 @@ Build data as of 2026-12-09T04:58:22.664Z; city permits read live 2026-12-09T21:
 San Antonio permit COM-BLG-PMT25-40200180: kept separate from TABS2027001539, TABS2026025188, TABS2027004390 (3 filings have equal evidence (TABS2027001539, TABS2026025188, TABS2027004390))
 San Antonio permit COM-SHL-PMT25-40400057: kept separate from TABS2027007142 (only tenant or interior work at this site)
 San Antonio permit COM-BLG-PMT26-40200145: kept separate from TABS2026007214 (no evidence beyond the address)
-San Antonio permit COM-BLG-PMT26-40200486: kept separate from TABS2026011569 (no evidence beyond the address)
 San Antonio permit COM-SHL-PMT25-40400084: kept separate from TABS2025020790 (no evidence beyond the address)
 San Antonio permit COM-BLG-PMT26-40200319: kept separate from TABS2026018813, TABS2026021375 (2 filings have equal evidence (TABS2026018813, TABS2026021375))
 San Antonio permit COM-SHL-PMT26-40400016: kept separate from TABS2026016963 (only tenant or interior work at this site)
 San Antonio permit COM-ADD-PMT25-39900096: kept separate from TABS2026002923 (no evidence beyond the address)
-San Antonio city permits: 8 kept separate for lack of evidence beyond the address
-San Antonio city permits: 297 more projects
-San Antonio site points: 26 of 271 unplaced projects placed from other permits at their address
+San Antonio city permits: 7 kept separate for lack of evidence beyond the address
+San Antonio city permits: 296 more projects
+San Antonio site points: 25 of 270 unplaced projects placed from other permits at their address
 ```
