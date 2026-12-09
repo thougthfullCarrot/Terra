@@ -235,8 +235,8 @@ if (!before) {
   {
     const page = await open('desk', 'light');
     const text = await page.locator('body').innerText();
-    log('hero headline', ((await page.locator('#gate-title').getAttribute('aria-label')) ?? (await page.locator('#gate-title').innerText())) === 'Where Texas builds next.');
-    log('hero lede', (await page.locator('#gate .lede').innerText()).includes('Entry-level roles, market figures for eleven metros'));
+    log('hero headline', ((await page.locator('#gate-title').getAttribute('aria-label')) ?? (await page.locator('#gate-title').innerText())) === 'Every Texas CRE development on one map.');
+    log('hero lede', (await page.locator('#gate .lede').innerText()).includes('Terra places projects from public building records on a map of Texas'));
     log('hero note', (await page.locator('#gate-lede').innerText()) === 'Free to use. Create an account to get started.');
     log('main actions are Create free account and Sign in', (await page.locator('#mode-create').innerText()) === 'Create free account' && (await page.locator('#mode-signin').innerText()) === 'Sign in');
     log('free-access section', (await page.locator('#free-title').innerText()) === '$0. For anyone.');
@@ -253,7 +253,7 @@ if (!before) {
     log('no pricing, .edu or retired-tool copy in the tour', !tourHit, tourHit?.[0]);
     const meta = await page.evaluate(() => [document.title, ...[...document.querySelectorAll('meta[name=description], meta[property^="og:"]')].map((m) => m.content)].join(' '));
     log('title and share metadata match the four features and free access', /Explore Texas real estate/.test(meta) && !/students|\.edu/i.test(meta), meta.slice(0, 120));
-    log('feature previews name the four features', JSON.stringify(await page.locator('.core-features h3').allInnerTexts()) === JSON.stringify(['Jobs', 'Development map', 'News', 'Events']));
+    log('feature previews name the four features', JSON.stringify(await page.locator('.core-features h3').allInnerTexts()) === JSON.stringify(['Development map', 'Jobs', 'News', 'Events']));
     log('Deal of the week is explained within News', (await page.locator('.core-features .feature').nth(2).innerText()).includes('Deal of the week'));
     log('no app content for a signed-out visitor', !(await visible(page, '#feed')) && !(await visible(page, '#home-view')) && !(await visible(page, '#tab-home')));
     await page.context().close();

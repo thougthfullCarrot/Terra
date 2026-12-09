@@ -37,7 +37,7 @@ import { startPitch } from './pitch.js';
 import { setHomeJobs, startHome } from './home-view.js';
 import { stateBox } from './labels.js';
 import { startGateMap, startLanding, startTabSlider } from './live.js';
-import { startLandingField } from './landing-field.js';
+import { startTopoHero } from './topo-hero.js';
 import { startLandingWelcome } from './landing-welcome.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1011,6 +1011,6 @@ setInterval(() => {
 }, RECHECK_MS);
 startTabSlider();
 startGateMap();
-startLandingField();
+startTopoHero();
 startLandingWelcome();
 startLanding();

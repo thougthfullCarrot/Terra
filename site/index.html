@@ -86,14 +86,14 @@
     <main class="page" id="main" tabindex="-1">
       <!-- Shown when accounts are configured and nobody is signed in: the landing hero with the sign-in form. -->
       <section id="gate" class="hero hz-hero" hidden aria-labelledby="gate-title">
-        <!-- Horizon light field (landing-field.js): a column per open role, in its city. Public counts only. -->
+        <!-- Contour map (topo-hero.js): drifting terrain that ripples from the cursor. Decoration only, no data. -->
         <canvas id="gate-field" class="gate-field" aria-hidden="true"></canvas>
         <div class="hero-copy">
           <p class="eyebrow hz-eyebrow">Commercial real estate · Texas</p>
           <!-- Live counts from stats.json (live.js startLanding); stays hidden until they arrive. -->
           <p class="live-pill" id="live-pill" hidden><span class="pulse" aria-hidden="true"></span><span><b id="live-roles">0</b> open roles at <b id="live-firms">0</b> firms<span id="live-updated"></span></span></p>
-          <h1 id="gate-title">Where Texas <em>builds next.</em></h1>
-          <p class="lede">Entry-level roles, market figures for eleven metros, and the development filings behind them, for the people starting a career in Texas real estate. Free to use.</p>
+          <h1 id="gate-title">Every Texas CRE development <em>on one map.</em></h1>
+          <p class="lede">Terra places projects from public building records on a map of Texas, with each one's stage and who is building it where the record says. Follow a project or a whole market, and find the entry-level roles behind them. Free to use.</p>
           <!-- Create free account and Sign in share one email-code form; the mode only changes the wording and whether a new account may be made (account.js). -->
           <div class="auth-modes" role="group" aria-label="Create an account or sign in">
             <button type="button" class="auth-mode" id="mode-create" aria-pressed="true">Create free account</button>
@@ -130,42 +130,44 @@
           <div class="bento-box" id="bento-top-box" hidden><p class="bento-k">Hiring most right now</p><ol class="bento-list" id="bento-top"></ol></div>
           <p class="hero-panel-foot">Every apply button goes to the firm's own career page. Terra never stands in between.</p>
         </aside>
-        <p class="gate-field-cap" id="gate-field-cap" hidden></p>
       </section>
 
       <!-- Signed out: what Terra is, shown under the sign-in form. -->
       <div id="welcome" class="welcome" hidden>
+        <div class="land-progress" aria-hidden="true"></div>
         <!-- Horizon sections (landing-welcome.js fills them from stats.json, public counts only). -->
+        <section class="welcome-block hz-panel hz-dev" aria-labelledby="hzd-title">
+          <div class="hz-copy">
+            <p class="eyebrow">Development</p>
+            <h2 id="hzd-title">Filed, reviewed, located</h2>
+            <p class="hz-lede">Accessibility filings with TDLR are the earliest public record of a building. Each one keeps its filed cost, dates and a link to the filing. Open a project for its stage and who is building it, or follow it to hear when the filing changes.</p>
+            <p class="hz-note">Filings come from TDLR TABS, the public record of qualifying project registrations, so they are not every project in Texas.</p>
+            <button type="button" class="hz-link" data-signup>See the map <span aria-hidden="true">→</span></button>
+          </div>
+          <!-- landing-welcome.js draws the metros and makes each one a button: point at or pick a city to see where it is. -->
+          <div class="hz-visual hz-visual-map" id="hz-metros" aria-label="The eleven Texas metros Terra covers"></div>
+        </section>
         <section class="welcome-block hz-statements" aria-labelledby="hzs-title">
           <p class="eyebrow">The state of it</p>
-          <h2 id="hzs-title">Read the market the way the firms hiring you do</h2>
+          <h2 id="hzs-title">Read the market by what's being built</h2>
           <div class="hz-stats" id="hz-stats">
-            <div class="hz-stat"><span class="v" data-k="cities">—</span><p id="hz-cities-text">Texas cities with entry-level and internship roles open right now.</p></div>
-            <div class="hz-stat"><span class="v" data-k="top">—</span><p id="hz-top-text">roles in the city hiring the most, each linking straight to the firm.</p></div>
-            <div class="hz-stat"><span class="v">11</span><p>Texas metros with market figures, development filings, news and events.</p></div>
+            <div class="hz-stat"><span class="v">11</span><p>Texas metros with development filings, market figures, news and events.</p></div>
+            <div class="hz-stat"><span class="v">1st</span><p>public record of a building is its accessibility filing with TDLR. That's what the map is built from.</p></div>
+            <div class="hz-stat"><span class="v">$0</span><p>to use, with every feature included. An email address is all it takes.</p></div>
           </div>
         </section>
         <section class="welcome-block hz-panel" aria-labelledby="hzr-title">
           <div class="hz-copy">
             <p class="eyebrow">Roles</p>
-            <h2 id="hzr-title">Start where the work is</h2>
-            <p class="hz-lede">Internships and entry-level roles pulled from each firm's own applicant board, with the link straight to the firm.</p>
+            <h2 id="hzr-title">Then find the work behind it</h2>
+            <p class="hz-lede">Internships and entry-level roles pulled from each firm's own applicant board, with the link straight to the firm. Save jobs, track applications, and add a resume if you want matches scored for you.</p>
             <button type="button" class="hz-link" data-signup>Create a free account <span aria-hidden="true">→</span></button>
           </div>
           <div class="hz-visual">
-            <p class="hz-visual-k">Hiring most right now</p>
+            <p class="hz-visual-k"><span class="hz-live" aria-hidden="true"></span>Hiring most right now</p>
             <ol class="hz-cards" id="hz-firms"></ol>
             <p class="hz-visual-s" id="hz-cities"></p>
           </div>
-        </section>
-        <section class="welcome-block hz-panel" aria-labelledby="hzd-title">
-          <div class="hz-copy">
-            <p class="eyebrow">Development</p>
-            <h2 id="hzd-title">Filed, reviewed, located</h2>
-            <p class="hz-lede">Accessibility filings with TDLR are the earliest public record of a building. Each one keeps its filed cost, dates and a link to the filing.</p>
-            <button type="button" class="hz-link" data-signup>See the map <span aria-hidden="true">→</span></button>
-          </div>
-          <div class="hz-visual hz-visual-map" id="hz-metros" aria-label="The eleven Texas metros Terra covers"></div>
         </section>
         <section class="welcome-block" aria-labelledby="how-title">
           <p class="eyebrow">How it works</p>
@@ -178,13 +180,13 @@
             </li>
             <li>
               <span class="step-num" aria-hidden="true">2</span>
-              <h3>Pick a starting point</h3>
-              <p>Jobs, the Development map, News or Events. Your welcome screen links straight to each one.</p>
+              <h3>Open the map</h3>
+              <p>Start on the Development map, or jump to Jobs, News or Events. Your welcome screen links straight to each one.</p>
             </li>
             <li>
               <span class="step-num" aria-hidden="true">3</span>
-              <h3>Make it yours</h3>
-              <p>Save jobs, track applications, and add a resume on your profile if you want matches scored for you.</p>
+              <h3>Follow what matters</h3>
+              <p>Follow a market or a single project and get an email when new filings come in. Save jobs and track applications too.</p>
             </li>
           </ol>
         </section>
@@ -194,22 +196,26 @@
           <h2 id="features-title">Four ways to follow Texas real estate</h2>
           <div class="features core-features">
             <article class="feature">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4z" /><path d="M9 8V5h6v3" /></svg>
-              <h3>Jobs</h3>
-              <p>Internships and roles asking for 0-2 years, read from firm career boards. Apply buttons go to the firm's own page.</p>
-            </article>
-            <article class="feature">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>
+              <svg class="fx-draw" viewBox="0 0 240 160" aria-hidden="true"><path transform="translate(42 6) scale(0.43)" d="M97.8,6L176.8,6L176.8,64L226.2,76.8L258.7,85.2L293.8,84.3L331.8,94.2L331.8,140.8L345,172.5L337,209.6L296.4,234.1L252.2,264.6L245.2,297.5L250.9,321.1L226.2,318.1L196.3,294.5L169,251.8L140.4,207.2L106.6,208.7L91,229.9L54.6,198.8L31.2,168L4.7,140.5L97.2,140.5Z" /><circle class="fx-pop" cx="154" cy="57" r="3.5" style="--d: 0.6s" /><circle class="fx-pop" cx="170" cy="96" r="3.5" style="--d: 0.8s" /><circle class="fx-pop" cx="143" cy="92" r="3.5" style="--d: 1s" /><circle class="fx-pop" cx="47" cy="70" r="3.5" style="--d: 1.2s" /></svg>
               <h3>Development map</h3>
               <p>Projects from public building records on a map, with the stage and who is building them where the record says.</p>
             </article>
             <article class="feature">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4z" /><path d="M9 8V5h6v3" /></svg>
+              <svg class="fx-draw" viewBox="0 0 240 160" aria-hidden="true"><rect x="60" y="44" width="120" height="86" rx="6" /><path d="M96 44V30h48v14M60 80h120" /><rect x="112" y="74" width="16" height="14" rx="2" /></svg>
+              <h3>Jobs</h3>
+              <p>Internships and roles asking for 0-2 years, read from firm career boards. Apply buttons go to the firm's own page.</p>
+            </article>
+            <article class="feature">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z" /><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" /></svg>
+              <svg class="fx-draw" viewBox="0 0 240 160" aria-hidden="true"><rect x="50" y="22" width="140" height="118" rx="2" /><path d="M66 42h108M66 58h48M66 72h48M66 86h48M66 100h48M66 114h48M128 58h46v56h-46z" /></svg>
               <h3>News</h3>
               <p>Commercial real estate headlines by city. <strong>Deal of the week</strong> lives here too: one reported Texas sale, walked through step by step.</p>
             </article>
             <article class="feature">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
+              <svg class="fx-draw" viewBox="0 0 240 160" aria-hidden="true"><rect x="50" y="26" width="140" height="116" rx="3" /><path d="M50 54h140M84 16v20M156 16v20M70 74h20M110 74h20M150 74h20M70 98h20M150 98h20M70 122h20M110 122h20" /><rect class="fx-pop" x="108" y="94" width="24" height="10" style="--d: 1.1s" /></svg>
               <h3>Events</h3>
               <p>Networking and industry events from local organizers, with dates, places and a link to register.</p>
             </article>
@@ -222,7 +228,7 @@
           <h2 id="free-title">$0. For anyone.</h2>
           <div class="free-card">
             <p>
-              Create an account with any email address. Every feature is included: jobs, the Development map, news and
+              Create an account with any email address. Every feature is included: the Development map, jobs, news and
               Deal of the week, events, saved jobs and the application tracker.
             </p>
             <p class="muted">An account keeps your saved jobs, tracker and resume private to you.</p>
@@ -233,6 +239,10 @@
           <p class="eyebrow">Questions</p>
           <h2 id="faq-title">Good to know</h2>
           <div class="faq">
+            <details>
+              <summary>Where do the projects come from?</summary>
+              <p>From TDLR TABS, the public record of qualifying project registrations in Texas. Accessibility filings are the earliest public record of a building, so they are not every project in Texas, but they show up early.</p>
+            </details>
             <details>
               <summary>Why do I need an account?</summary>
               <p>Signing in confirms your email and keeps your saved jobs, tracker and profile private to you. It's free and needs only an email address.</p>
@@ -689,7 +699,7 @@
 
       <footer class="footer">
         <p>
-          Postings come from each firm's own Greenhouse, Lever, Ashby, SmartRecruiters, Workday and iCIMS boards. Apply links go to the firm,
+          Development filings come from TDLR TABS. Postings come from each firm's own Greenhouse, Lever, Ashby, SmartRecruiters, Workday and iCIMS boards. Apply links go to the firm,
           not to Terra.
         </p>
         <p id="adzuna-credit" hidden>
