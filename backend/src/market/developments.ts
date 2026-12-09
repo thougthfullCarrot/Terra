@@ -1211,7 +1211,8 @@ export async function fetchDevelopments(cities: readonly City[], options: FetchD
         lng,
         approximate,
         ...(location ? { location } : {}),
-        ...(old?.aliases?.length ? { aliases: [...old.aliases] } : {}),
+        // Aliases are not carried over: the city permit step below gives them
+        // again each build, only on evidence, so a loose earlier match does not stick.
         developerUrl: link.url,
         developerDirect: link.direct,
         url: tabsPermalink(row.ProjectNumber),

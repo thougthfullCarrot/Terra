@@ -2,7 +2,7 @@ import { fetchJson, type FetchJsonOptions } from '../lib/http.js';
 import type { City } from '../types.js';
 import { developerLink, isAddressName } from './developers.js';
 import type { Development } from './developments.js';
-import { locationInfo, sameAddress, sameSite } from './devLocation.js';
+import { locationInfo, nameWords, sameAddress, sameSite } from './devLocation.js';
 
 /**
  * City building permits, to fill in the development maps.
@@ -233,6 +233,9 @@ function references(rows: CityPermit[], lead: CityPermit): Pick<Development, 'ad
   };
 }
 
+/** The sum of each permit's value behind a permit-grouped project; kept off the record, for matching only. */
+const permitTotals = new WeakMap<Development, number>();
+
 /** Group one source's permits into projects, biggest first. */
 export function permitProjects(permits: CityPermit[], now: Date, max = CITY_MAX, minValue = MIN_VALUE): Development[] {
   const cutoff = permitCutoff(now);
@@ -266,6 +269,10 @@ export function permitProjects(permits: CityPermit[], now: Date, max = CITY_MAX,
     const said = named && !isAddressName(named) ? named : '';
     const link = developerLink(owner, name, lead.market);
     const permitNumbers = [...new Set(group.map((p) => p.permit))].filter((n) => n !== lead.permit);
+    // Each permit's own value once (a permit's rows repeat it), for matching a TABS filing's whole-project estimate.
+    const perPermit = new Map<string, number>();
+    for (const p of group) perPermit.set(p.permit, Math.max(perPermit.get(p.permit) ?? 0, p.value));
+    const total = Math.round([...perPermit.values()].reduce((sum, v) => sum + v, 0));
     projects.push({
       id: `CITY-${lead.place.replace(/\W+/g, '')}-${lead.permit}`,
       city: lead.market,
@@ -301,6 +308,7 @@ export function permitProjects(permits: CityPermit[], now: Date, max = CITY_MAX,
       aliases: [lead.permit, ...permitNumbers],
       ...(rows ? references(rows, lead) : {})
     });
+    permitTotals.set(projects.at(-1)!, total);
   }
   // One project filed under a few addresses on the same tract (13210 Palo Alto
   // Rd and 13210 State Hwy 16) repeats its value: keep the first, preferring one with a point.
@@ -651,6 +659,9 @@ export interface SitePoint {
  * the map, but their point is the site's. Reads every permit at the wanted
  * street numbers, a few numbers a query, and keeps the ones on the same street.
  */
+/** A commercial building-type permit (COM-BLG, COM-SHL, COM-SIT, …), not a trade, sign, event or maintenance permit. */
+export const isBuildingPermit = (permit: string | null | undefined) => /^COM-/i.test(permit ?? '');
+
 export async function locateSanAntonio(sites: Map<string, string>, now: Date, options: FetchJsonOptions = {}): Promise<Map<string, SitePoint>> {
   const out = new Map<string, SitePoint>();
   const numbers = [...new Set([...sites.keys()].map((k) => /^\d+/.exec(k)?.[0]).filter((n): n is string => !!n))];
@@ -666,10 +677,13 @@ export async function locateSanAntonio(sites: Map<string, string>, now: Date, op
       headers: { ...BROWSERISH, ...options.headers }
     });
     if (data.success === false) throw new Error('the permit search was refused');
-    for (const row of data.result?.records ?? []) {
+    // Building-type permits (COM-…) first: their point and name speak for a
+    // construction job; trade, sign and event permits (MEP-…, SIG-…) only lend a point.
+    const rows = [...(data.result?.records ?? [])].sort((a, b) => Number(isBuildingPermit(b['PERMIT #'])) - Number(isBuildingPermit(a['PERMIT #'])));
+    for (const row of rows) {
       const key = siteKey(row.ADDRESS);
       if (!sites.has(key)) continue;
-      const name = projectName(row['PROJECT NAME']);
+      const name = isBuildingPermit(row['PERMIT #']) ? projectName(row['PROJECT NAME']) : null;
       const found = out.get(key);
       const at = permitPoint(row);
       if (found) {
@@ -711,6 +725,90 @@ export const PERMIT_SOURCES: PermitSource[] = [
   { name: 'Arlington', market: 'Fort Worth', fetch: fetchArlington }
 ];
 
+/** A filing for work inside an existing or future shell: never the same job as a city building, shell or addition permit. */
+const TENANT_NAME = /\b(?:TI|tenant|finish[- ]?outs?|fit[- ]?(?:outs?|ups?)|TFO|build[- ]?outs?|interior|white ?box(?:es)?)\b/i;
+/** The same in a scope, where "a future single tenant" alone is not tenant work. */
+const TENANT_SCOPE = /\b(?:tenant (?:finish|improvement|fit|build)|finish[- ]?outs?|fit[- ]?(?:outs?|ups?)|build[- ]?outs?|interior (?:build|finish|renovation|remodel|alteration))/i;
+
+/** Whether a TABS filing is tenant or interior work (its name, facility or scope says so). */
+export function isTenantWork(p: Pick<Development, 'name' | 'facility' | 'scope'>): boolean {
+  return TENANT_NAME.test(p.name) || TENANT_NAME.test(p.facility ?? '') || TENANT_SCOPE.test(p.scope ?? '');
+}
+
+/** Words of a street address ("5734 UTSA Blvd" → UTSA), which say where, not which project. */
+function addressWords(...addresses: (string | null | undefined)[]): Set<string> {
+  const out = new Set<string>();
+  for (const a of addresses) for (const w of nameWords((a ?? '').split(',')[0])) out.add(w);
+  return out;
+}
+
+/** Singular word forms ("PORTABLES" → "PORTABLE"), so a plural name still matches. */
+function stems(words: Set<string>): Set<string> {
+  return new Set([...words].map((w) => (w.length > 4 && w.endsWith('S') && !w.endsWith('SS') ? w.slice(0, -1) : w)));
+}
+
+/** What ties a city permit project to a TABS filing beyond their shared address. */
+export interface PermitEvidence {
+  /** 3: the filing names one of the permit numbers; 2: matching value; 1: a shared distinctive name word; 0: the address only. */
+  score: number;
+  reasons: string[];
+}
+
+/**
+ * The evidence that a city permit project is the same job as a TABS filing at
+ * the same site. The address is the precondition, never the evidence: a
+ * campus, a shopping center or a building with tenants holds many jobs.
+ */
+export function permitEvidence(filing: Development, city: Development): PermitEvidence {
+  const reasons: string[] = [];
+  let score = 0;
+  const numbers = (city.aliases ?? []).filter((a) => /^[A-Z]{2,4}-[A-Z]{2,4}-/i.test(a) || /\d{4,}/.test(a));
+  const text = `${filing.name} ${filing.facility ?? ''} ${filing.scope ?? ''}`.toUpperCase();
+  const cited = numbers.find((n) => text.includes(n.toUpperCase()));
+  if (cited) {
+    score = Math.max(score, 3);
+    reasons.push(`the filing cites permit ${cited}`);
+  }
+  const close = (a: number, b: number, share: number) => a > 0 && b > 0 && Math.abs(a - b) <= share * Math.max(a, b);
+  const total = permitTotals.get(city) ?? city.cost;
+  if (close(filing.cost, city.cost, 0.02)) {
+    score = Math.max(score, 2);
+    reasons.push(`the permit's value ($${city.cost.toLocaleString('en-US')}) matches the filing's estimate`);
+  } else if (total !== city.cost && close(filing.cost, total, 0.05)) {
+    score = Math.max(score, 2);
+    reasons.push(`the permits' values add up to the filing's estimate ($${total.toLocaleString('en-US')})`);
+  }
+  const place = addressWords(filing.address, city.address, ...(city.addresses ?? []));
+  const own = stems(nameWords(`${filing.name} ${filing.facility ?? ''}`));
+  const theirs = [city.name, ...(city.aliases ?? []).filter((a) => !numbers.includes(a))].filter((n) => n && !isAddressName(n));
+  const shared = [...stems(nameWords(theirs.join(' ')))].filter((w) => own.has(w) && !stems(place).has(w));
+  if (shared.length) {
+    score = Math.max(score, 1);
+    reasons.push(`names share ${shared.slice(0, 3).join(', ')}`);
+  }
+  return { score, reasons };
+}
+
+/**
+ * The TABS filing a city permit project is the same job as: the one with the
+ * strongest evidence, when it is the only one with that much. Tenant or
+ * interior work never takes a building, shell or addition permit. No
+ * evidence, or a tie, leaves the permit project on its own.
+ */
+export function matchPermitProject(
+  city: Development,
+  filings: Development[]
+): { filing: Development; evidence: PermitEvidence; reason: string } | { filing: null; why: string } {
+  const scored = filings.map((filing) => ({ filing, evidence: permitEvidence(filing, city) })).filter((c) => c.evidence.score > 0);
+  if (!scored.length) return { filing: null, why: filings.length ? 'no evidence beyond the address' : 'no filing at this site' };
+  const fits = scored.filter((c) => !isTenantWork(c.filing));
+  if (!fits.length) return { filing: null, why: 'only tenant or interior work at this site' };
+  const best = Math.max(...fits.map((c) => c.evidence.score));
+  const top = fits.filter((c) => c.evidence.score === best);
+  if (top.length > 1) return { filing: null, why: `${top.length} filings have equal evidence (${top.map((c) => c.filing.id).join(', ')})` };
+  return { ...top[0]!, reason: top[0]!.evidence.reasons.join('; ') };
+}
+
 /**
  * Each covered market's city-permit projects that the TABS list does not
  * already have (matched by street address). A TABS project that matches
@@ -749,23 +847,35 @@ export async function fetchCityPermitProjects(
       for (const p of here.filter((p) => (p.source ?? 'tabs') === 'tabs' && keyed(p.address))) bySite.set(keyed(p.address)!, [...(bySite.get(keyed(p.address)!) ?? []), p]);
       const all = permitProjects(await source.fetch(now, { ...http, minValue }), now, max + here.length + out.length, minValue);
       const record = (p: Development, names: (string | null | undefined)[] = []) => ({ address: p.address, place: p.place, names: [p.name, p.facility, ...names] });
-      const listed = [...here, ...out.filter((p) => p.city === source.market)];
-      // A city permit is already listed when a listed project has the same street address in the same ZIP or town.
-      const isListed = (p: Development) => (p.addresses ?? [p.address]).some((a) => listed.some((q) => keyed(q.address) === keyed(a) && sameAddress({ address: a, place: p.place }, { address: q.address, place: q.place }).same));
+      // A city permit project another city source already lists (Fort Worth and Arlington overlap) is listed once.
+      const fromCities = out.filter((p) => p.city === source.market);
+      const isListed = (p: Development) => (p.addresses ?? [p.address]).some((a) => fromCities.some((q) => keyed(q.address) === keyed(a) && sameAddress({ address: a, place: p.place }, { address: q.address, place: q.place }).same));
+      // A permit project joins a TABS filing only on evidence beyond the shared
+      // address (matchPermitProject); otherwise it stays listed on its own, so
+      // a distinct job at a busy address is never hidden behind another filing.
+      const joined = new Set<Development>();
+      let unsure = 0;
       for (const city of all) {
-        for (const filing of bySite.get(siteKey(city.address)) ?? []) {
-          const match = sameSite(record(filing), record(city, city.aliases ?? []));
-          if (!match.same) continue;
-          addAliases(filing, [...(city.aliases ?? []), isAddressName(city.name) ? null : city.name]);
-          if ((filing.lat == null || filing.approximate) && city.lat != null && city.lng != null && !city.approximate && inMetro(filing.city, [city.lat, city.lng])) {
-            [filing.lat, filing.lng] = [city.lat, city.lng];
-            filing.approximate = false;
-            filing.locatedFrom = `City permit ${city.aliases?.[0] ?? city.id} at this address`;
-            filing.location = locationInfo('same-site-permit', `${city.place} permit ${city.aliases?.[0] ?? city.id}: ${match.reason}`, now.toISOString().slice(0, 10), match.flag ? { flags: [match.flag] } : {});
-          }
+        const site = (bySite.get(siteKey(city.address)) ?? []).filter((filing) => sameSite(record(filing), record(city, city.aliases ?? [])).same);
+        if (!site.length) continue;
+        const match = matchPermitProject(city, site);
+        if (!match.filing) {
+          unsure++;
+          log(`${source.name} permit ${city.aliases?.[0] ?? city.id}: kept separate from ${site.map((f) => f.id).join(', ')} (${match.why})`);
+          continue;
+        }
+        const filing = match.filing;
+        joined.add(city);
+        addAliases(filing, [...(city.aliases ?? []), isAddressName(city.name) ? null : city.name]);
+        if ((filing.lat == null || filing.approximate) && city.lat != null && city.lng != null && !city.approximate && inMetro(filing.city, [city.lat, city.lng])) {
+          [filing.lat, filing.lng] = [city.lat, city.lng];
+          filing.approximate = false;
+          filing.locatedFrom = `City permit ${city.aliases?.[0] ?? city.id} at this address`;
+          filing.location = locationInfo('same-site-permit', `${city.place} permit ${city.aliases?.[0] ?? city.id}: ${match.reason}`, now.toISOString().slice(0, 10));
         }
       }
-      projects = all.filter((p) => !isListed(p)).slice(0, max);
+      projects = all.filter((p) => !joined.has(p) && !isListed(p)).slice(0, max);
+      if (unsure) log(`${source.name} city permits: ${unsure} kept separate for lack of evidence beyond the address`);
       if (max !== CITY_MAX) projects.forEach((p, i) => i < CITY_MAX && (p.headline = true));
       out.push(...projects);
       log(`${source.name} city permits: ${projects.length} more projects`);
@@ -784,7 +894,11 @@ export async function fetchCityPermitProjects(
         // The other permit must be the same site, not just the same number and street name.
         const match = sameSite({ address: p.address, place: p.place, names: [p.name, p.facility] }, { address: point.address ?? null, place: source.name, names: point.names });
         if (!match.same) continue;
-        addAliases(p, point.names);
+        // A name another permit at the address carries is kept for search only
+        // when it shares a distinctive word with this project's own name.
+        const place = addressWords(p.address, point.address);
+        const own = nameWords(`${p.name} ${p.facility ?? ''}`);
+        addAliases(p, point.names.filter((n) => [...nameWords(n)].some((w) => own.has(w) && !place.has(w))));
         if (!inMetro(p.city, [point.lat, point.lng])) continue;
         [p.lat, p.lng] = [point.lat, point.lng];
         p.approximate = false;
