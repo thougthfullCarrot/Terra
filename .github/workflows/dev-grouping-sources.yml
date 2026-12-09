@@ -1,0 +1,31 @@
+name: Dev grouping source check (read-only)
+# Saves the original TDLR TABS pages and City of San Antonio permit rows for
+# the grouping audit onto this scratch branch. No secrets, no deploy.
+on:
+  push:
+    branches: ['claude/project-thread-jk7yyu']
+    paths: ['.github/workflows/dev-grouping-sources.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p audit-sources/tabs audit-sources/cosa
+          UA='Mozilla/5.0 (compatible; TerraBot/0.1)'
+          for id in TABS2025017471 TABS2025017477 TABS2026023759 TABS2026019930 TABS2026022871 TABS2026012456 TABS2026014988 TABS2026017435 TABS2027003296 TABS2027006084 TABS2026012572 TABS2026020339 TABS2027001539 TABS2026025188 TABS2027004390 TABS2026022183 TABS2027002350 TABS2026018813 TABS2026021375 TABS2026024886 TABS2026019018 TABS2026023908 TABS2027003482 TABS2026007181; do
+            curl -sSL -A "$UA" --max-time 60 "https://www.tdlr.texas.gov/TABS/Projects/$id" -o "audit-sources/tabs/$id.html" || echo "fail $id"
+            python3 -c "import re,html,sys;t=open(sys.argv[1],encoding='utf-8',errors='replace').read();t=re.sub(r'(?is)<(script|style).*?</\1>','',t);t=re.sub(r'<br\s*/?>|</(p|div|tr|li|h\d|td|th|dt|dd)>','\n',t);t=html.unescape(re.sub(r'<[^>]+>',' ',t));t='\n'.join(l.strip() for l in t.splitlines() if l.strip());open(sys.argv[1][:-5]+'.txt','w').write(t)" "audit-sources/tabs/$id.html"
+            rm "audit-sources/tabs/$id.html"; sleep 2
+          done
+          R=c21106f9-3ef5-4f3a-8604-f992b4db7512
+          q() { python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$1"; }
+          for a in "5730 UTSA" "5734 UTSA" "1411 ALLING" "1535 NW CROSSROADS" "14819 WURZBACH" "1 LONE STAR PASS" "5930 FREEPORT" "101 KATE SCHENCK" "630 E NUEVA" "5207 DE ZAVALA" "5221 DE ZAVALA" "2045 S FOSTER" "2045 SOUTH FOSTER"; do
+            sql="SELECT \"PERMIT #\",\"PERMIT TYPE\",\"PROJECT NAME\",\"WORK TYPE\",\"ADDRESS\",\"X_COORD\",\"Y_COORD\",\"DATE SUBMITTED\",\"DATE ISSUED\",\"DECLARED VALUATION\",\"AREA (SF)\",\"PRIMARY CONTACT\" FROM \"$R\" WHERE UPPER(\"ADDRESS\") LIKE '$a%' AND \"DATE ISSUED\" >= '2024-01-01' ORDER BY \"DATE ISSUED\" LIMIT 500"
+            curl -sS -A "$UA" --max-time 120 "https://data.sanantonio.gov/api/3/action/datastore_search_sql?sql=$(q "$sql")" -o "audit-sources/cosa/${a// /_}.json" || echo "fail $a"
+            head -c 300 "audit-sources/cosa/${a// /_}.json"; echo
+          done
+          git config user.name github-actions; git config user.email actions@github.com
+          git add -f audit-sources && git commit -m "Audit sources: TDLR pages and COSA permit rows" && git push
