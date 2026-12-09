@@ -19,11 +19,14 @@ import {
   filingsByMonth,
   filterChoices,
   filterProjects,
+  matchesOwnText,
   projectCategory,
   projectDates,
   PUBLIC_INVOLVEMENT,
+  setGroupSearchText,
   sortProjects
 } from './market.js';
+import { groupsEnabled, indexGroups, largestFiling, loadGroupDefinitions, matchingMembers } from './devgroups.js';
 import { firmJobsHref, growthJobs, hiringOn } from './growth.js';
 import { stateBox } from './labels.js';
 import { publishedReports, reportPopup, reportsSection } from './devreports-view.js';
@@ -205,7 +208,9 @@ export function developmentMap({ data, cities, city, bids, onCity, back = null }
   place.append(placeWindow);
   const big = el('p', 'devx-big');
   const bigSub = el('p', 'devx-big-sub');
-  dockTitles.append(place, big, bigSub);
+  const bigNote = el('p', 'devx-big-note');
+  bigNote.hidden = true;
+  dockTitles.append(place, big, bigNote, bigSub);
   const fold = el('button', 'devx-fold');
   fold.type = 'button';
   fold.setAttribute('aria-controls', 'devx-side');
@@ -365,6 +370,26 @@ export function developmentMap({ data, cities, city, bids, onCity, back = null }
 
   const items = drawList(all, catOf, hiringFor, (project) => select(project, { fly: true, reveal: true }), (project, on) => map?.hover(on ? project : null));
   let map = null;
+  // Reviewed development groups (devgroups.js): off unless the site setting is on.
+  // Each filing stays its own row and pin; a group only adds a tag and the panel's section.
+  const honest = groupsEnabled();
+  let groupIx = { groups: [], byProject: new Map() };
+  /** The filings the current filters show, for "2 of 3 related filings match". */
+  let lastShown = new Set();
+  if (honest)
+    loadGroupDefinitions().then((defs) => {
+      if (!defs) return;
+      groupIx = indexGroups(defs, all, city);
+      for (const g of groupIx.groups)
+        for (const p of g.present) {
+          setGroupSearchText(p, `${g.name} ${g.id}`);
+          const tags = items.get(p)?.querySelector('.devx-tags');
+          const tag = el('span', 'devx-tag devx-group-tag', `Part of ${g.name}`);
+          tag.title = `${g.present.length} related filings, linked by review${g.status === 'candidate' ? ' (proposed, pending review)' : ''}`;
+          tags?.append(tag);
+        }
+      apply();
+    });
   /** The projects on screen in list order, for the panel's previous and next. */
   let order = [];
   let selected = null;
@@ -395,6 +420,16 @@ export function developmentMap({ data, cities, city, bids, onCity, back = null }
     const forChart = hiring(filterProjects(all, { ...filters, since: '' }, asOf));
     order = sortProjects(shown, sort);
     const ids = new Set(shown);
+    lastShown = ids;
+    // A filing found only through its development's name says so; one found by its own text does not.
+    for (const g of groupIx.groups)
+      for (const p of g.present) {
+        const via = Boolean(filters.query.trim()) && ids.has(p) && !matchesOwnText(p, filters.query);
+        items.get(p)?.classList.toggle('via-group', via);
+        const tag = items.get(p)?.querySelector('.devx-group-tag');
+        if (tag) tag.textContent = via ? `Found through ${g.name}` : `Part of ${g.name}`;
+        items.get(p)?.classList.toggle('own-hit', Boolean(filters.query.trim()) && ids.has(p) && !via);
+      }
 
     // Only matching rows stay in the list: detaching costs far less than hiding thousands.
     const rows = order.map((p) => items.get(p));
@@ -414,15 +449,24 @@ export function developmentMap({ data, cities, city, bids, onCity, back = null }
 
     const pins = shown.filter((p) => p.lat != null && p.lng != null).length;
     const cost = shown.reduce((sum, p) => sum + (p.cost > 0 ? p.cost : 0), 0);
-    total.replaceChildren(el('b', '', money(cost) || '$0'), ` across ${shown.length.toLocaleString('en-US')} ${shown.length === 1 ? 'project' : 'projects'}`);
+    const noun = honest ? (shown.length === 1 ? 'filing' : 'filings') : shown.length === 1 ? 'project' : 'projects';
+    total.replaceChildren(el('b', '', money(cost) || '$0'), ` ${honest ? 'in filed estimates across' : 'across'} ${shown.length.toLocaleString('en-US')} ${noun}`);
     pinned.textContent = `${pins.toLocaleString('en-US')} on the map`;
     big.textContent = money(cost) || '$0';
+    if (honest) {
+      big.title = "The sum of each filing's own estimated cost. Related filings can repeat or overlap the same budget, so this is not a total of project budgets.";
+      bigNote.textContent = "Sum of each filing's own estimate. Related filings can overlap, so this is not a total budget.";
+      bigNote.hidden = false;
+    }
     placeWindow.textContent = filters.since ? ` · since ${monthLabel(filters.since)}` : '';
     countHiring(shown);
     const active = activeFilterCount(filters) + (hiringOnly ? 1 : 0);
+    // Filings, never "developments": most filings are not grouped, so no development count is exact.
+    const linked = groupIx.groups.reduce((n, g) => n + g.present.filter((p) => ids.has(p)).length, 0);
     count.replaceChildren(
       el('strong', '', shown.length.toLocaleString('en-US')),
-      ` ${active ? `of ${all.length.toLocaleString('en-US')} ` : ''}${shown.length === 1 ? 'project' : 'projects'}`,
+      ` ${active ? `of ${all.length.toLocaleString('en-US')} ` : ''}${noun}`,
+      ...(honest && groupIx.groups.length ? [el('span', 'dev-count-groups', ` · ${linked.toLocaleString('en-US')} in groups`)] : []),
       el('span', 'dev-count-pins visually-hidden', ` · ${pins.toLocaleString('en-US')} ${pins === 1 ? 'pin' : 'pins'} on the map`)
     );
     for (const b of sortButtons) b.setAttribute('aria-pressed', String(b.dataset.sort === sort));
@@ -532,7 +576,7 @@ export function developmentMap({ data, cities, city, bids, onCity, back = null }
   let hiringTurn = 0;
   function countHiring(shown) {
     const n = `${shown.length.toLocaleString('en-US')}`;
-    const label = shown.length === 1 ? ' project filed' : ' projects filed';
+    const label = groupsEnabled() ? (shown.length === 1 ? ' filing' : ' filings') : shown.length === 1 ? ' project filed' : ' projects filed';
     bigSub.replaceChildren(el('b', '', n), label);
     if (!growthJobs().length) return;
     const turn = ++hiringTurn;
@@ -562,7 +606,16 @@ export function developmentMap({ data, cities, city, bids, onCity, back = null }
       const top = row.offsetTop - list.offsetTop;
       if (top < list.scrollTop || top + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTo({ top: top - 8, behavior: reduceMotion() ? 'auto' : 'smooth' });
     }
-    panel.replaceChildren(...projectPanel(project, { catOf, hiring: hiringFor(project), step, close }));
+    const group = groupIx.byProject.get(project) ?? null;
+    panel.replaceChildren(
+      ...projectPanel(project, {
+        catOf,
+        hiring: hiringFor(project),
+        step,
+        close,
+        group: group && { group, shown: lastShown, query: filters.query, onOpen: (p) => select(p, { fly: true, focus: true }) }
+      })
+    );
     panel.hidden = false;
     mapWrap.classList.add('panel-open');
     map?.select(project, fly);
@@ -1404,7 +1457,7 @@ const MONTH_FMT = (iso) => {
 };
 
 /** The project panel's parts: header (category, previous/next, close), body and footer. */
-function projectPanel(project, { catOf, hiring, step = null, close = null }) {
+function projectPanel(project, { catOf, hiring, step = null, close = null, group = null }) {
   const cat = catOf.get(projectCategory(project));
   const head = el('div', 'devx-panel-head');
   const label = el('span', 'devx-panel-cat');
@@ -1440,6 +1493,7 @@ function projectPanel(project, { catOf, hiring, step = null, close = null }) {
   body.append(el('p', 'devx-panel-note', `${project.source === 'city' ? 'Permit' : 'Filing'} ${project.id}`));
   body.append(el('p', `devx-panel-loc${project.approximate || project.awaiting || project.lat == null ? ' warn' : ''}`, locationNote(project)));
   if (project.aliases?.length) body.append(el('p', 'devx-panel-note', `Also filed as ${project.aliases.slice(0, 4).join(', ')}`));
+  if (group) body.append(groupSection(project, group));
 
   const tiles = el('div', 'devx-tiles');
   for (const [k, v] of [
@@ -1520,6 +1574,101 @@ function projectPanel(project, { catOf, hiring, step = null, close = null }) {
   const follow = project.source === 'city' ? null : followButton(projectItem(project.city, project.id, project.name), 'Follow');
   if (follow) foot.append(follow);
   return [head, body, foot];
+}
+
+/** Short location accuracy label for a related filing's row. */
+function accuracyLabel(p) {
+  if (p.awaiting) return 'Details pending from the state';
+  if (p.lat == null || p.lng == null) return p.location?.method === 'none' ? 'Location unavailable' : 'Not on the map';
+  if (p.approximate) return 'Location not verified (ZIP area)';
+  if (p.locatedFrom) return 'Site point from a city permit at the address';
+  return p.source === 'city' ? "City permit's own point" : 'Address match (street level)';
+}
+
+/**
+ * The development a filing belongs to: why the filings were linked, what
+ * conflicts, and every related filing with its own id, source, status, dates,
+ * location label and estimate. Estimates are never added up.
+ */
+function groupSection(current, { group, shown, query, onOpen }) {
+  const box = el('section', 'devx-group');
+  box.setAttribute('aria-label', `Part of ${group.name}`);
+  const head = el('div', 'devx-group-head');
+  head.append(el('p', 'devx-group-kicker', group.status === 'candidate' ? 'Part of a development · proposed link, pending review' : 'Part of a development'));
+  head.append(el('h4', 'devx-group-name', group.name));
+  const { n, of } = matchingMembers(group, shown);
+  head.append(el('p', 'devx-group-count', `${of} related filings${n < of ? ` · ${n} of ${of} match your current filters` : ''}`));
+  box.append(head);
+  const why = el('div', 'devx-group-why');
+  why.append(el('b', '', 'Why these are linked'), el('span', '', group.why));
+  box.append(why);
+  if (group.conflicts.length) {
+    const warn = el('div', 'devx-group-warn');
+    warn.append(el('b', '', group.conflicts.length === 1 ? 'Conflicting or missing information' : `Conflicting or missing information (${group.conflicts.length})`));
+    const ul = el('ul');
+    for (const c of group.conflicts) ul.append(el('li', '', c));
+    warn.append(ul);
+    box.append(warn);
+  }
+  const top = largestFiling(group);
+  if (top) box.append(el('p', 'devx-group-cost', `Largest single filing: ${money(top.cost) || 'cost not listed'} (${top.name}). Each estimate is shown on its own filing and not added together, because filings can repeat or overlap the same budget.`));
+  const list = el('ol', 'devx-group-list');
+  for (const m of group.members) {
+    const li = el('li', 'devx-group-item');
+    if (!m.project) {
+      li.classList.add('missing');
+      li.append(el('span', 'devx-group-role', m.role ?? 'Related filing'), el('span', 'devx-group-missing', `${m.id}: not in the current map data`));
+      list.append(li);
+      continue;
+    }
+    const p = m.project;
+    const here = p === current;
+    const hit = Boolean(query?.trim()) && matchesOwnText(p, query);
+    if (here) li.classList.add('current');
+    if (hit) li.classList.add('hit');
+    if (!shown.has(p)) li.classList.add('filtered-out');
+    const details = el('details');
+    if (here) details.open = true;
+    const sum = el('summary');
+    const line = el('span', 'devx-group-line');
+    line.append(el('span', 'devx-group-role', m.role ?? p.work ?? ''), el('span', 'devx-group-title', p.name));
+    const flags = el('span', 'devx-group-flags');
+    if (here) flags.append(el('span', 'devx-tag', 'Viewing'));
+    if (hit) flags.append(el('span', 'devx-tag devx-hit', 'Matches your search'));
+    if (!shown.has(p)) flags.append(el('span', 'devx-tag dev-off', 'Hidden by filters'));
+    if (flags.children.length) line.append(flags);
+    sum.append(line, el('span', 'devx-cost', money(p.cost) || 'Not listed'));
+    const dl = el('dl', 'devx-group-facts');
+    const filed = p.registered ? new Date(`${p.registered.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : null;
+    for (const [k, v] of [
+      ['Filing', `${p.id} (state TABS filing)`],
+      ['Status', p.status || 'Not listed'],
+      ['Filed', filed],
+      ['Estimated dates', projectDates(p.start, p.end) || null],
+      ['Address', p.address],
+      ['Location', accuracyLabel(p)],
+      ['Evidence', m.evidence]
+    ]) {
+      if (!v) continue;
+      dl.append(el('dt', '', k), el('dd', '', v));
+    }
+    const actions = el('div', 'devx-group-actions');
+    const src = link(p.url, 'State filing ↗');
+    src.className = 'secondary';
+    actions.append(src);
+    if (!here) {
+      const open = el('button', 'secondary sm', 'Open this filing');
+      open.type = 'button';
+      open.addEventListener('click', () => onOpen(p));
+      actions.append(open);
+    }
+    details.append(sum, dl, actions);
+    li.append(details);
+    list.append(li);
+  }
+  box.append(list);
+  box.append(el('p', 'devx-group-foot', `Group ${group.id}. Linked by hand from the original filings; each filing keeps its own pin, status, dates and Follow.`));
+  return box;
 }
 
 function sqft(n) {

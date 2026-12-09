@@ -409,12 +409,31 @@ const fold = (text) =>
 
 /** The text a search reads: name, facility, project or permit number, every address, town, and other names the site is filed under. */
 export function projectSearchText(p) {
-  const text = fold([p.name, p.facility, p.id, p.address, ...(p.addresses ?? []), p.place, p.owner, ...(p.aliases ?? [])].filter(Boolean).join(' '));
+  const text = fold([p.name, p.facility, p.id, p.address, ...(p.addresses ?? []), p.place, p.owner, ...(p.aliases ?? []), groupText.get(p)].filter(Boolean).join(' '));
   // Also the words run together, so a project number typed with or without dashes matches.
   return `${text} ${text.replace(/ /g, '')}`;
 }
 
 const searchText = new WeakMap();
+
+/** A reviewed development group's name and id, searchable on each of its filings (devgroups.js). */
+const groupText = new WeakMap();
+
+/** Lets a search for a development's name or id find each of its filings. Null removes it. */
+export function setGroupSearchText(p, text) {
+  if (text) groupText.set(p, text);
+  else groupText.delete(p);
+  searchText.delete(p);
+}
+
+/** Whether a search matches a filing by its own name, id, address, owner or aliases, not only through its group. */
+export function matchesOwnText(p, query) {
+  const words = fold(query).split(' ').filter(Boolean);
+  if (!words.length) return false;
+  const own = fold([p.name, p.facility, p.id, p.address, ...(p.addresses ?? []), p.place, p.owner, ...(p.aliases ?? [])].filter(Boolean).join(' '));
+  const text = `${own} ${own.replace(/ /g, '')}`;
+  return words.every((w) => text.includes(w));
+}
 
 function matchesQuery(p, words) {
   if (!words.length) return true;

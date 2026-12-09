@@ -14201,3 +14201,193 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
   #welcome .hz-stats { grid-template-columns: minmax(0, 1fr); }
   #welcome .hz-panel { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- Development groups (devgroups.js): one development, its filings listed separately. ---- */
+.devx-big-note {
+  margin: 4px 0 0;
+  max-width: 34ch;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.devx-tag.devx-group-tag {
+  color: var(--on-tint);
+  background: var(--tint);
+}
+
+.dev-count-groups {
+  color: var(--muted);
+}
+
+.devx-group {
+  margin: 14px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sunk);
+}
+
+.devx-group-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--on-tint);
+}
+
+.devx-group-name {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.devx-group-count {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.devx-group-why,
+.devx-group-warn {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.devx-group-why b,
+.devx-group-warn b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12.5px;
+}
+
+.devx-group-warn {
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  background: oklch(0.6 0.12 75 / 0.12);
+}
+
+.devx-group-warn ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.devx-group-cost {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+
+.devx-group-list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.devx-group-item {
+  border-bottom: 1px solid var(--line);
+}
+
+.devx-group-item summary {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 8px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.devx-group-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.devx-group-item summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.devx-group-line {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.devx-group-role {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.devx-group-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.devx-group-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.devx-group-item.current .devx-group-title {
+  color: var(--on-tint);
+}
+
+.devx-group-item.hit {
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: 8px;
+}
+
+.devx-tag.devx-hit {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.devx-group-item.filtered-out .devx-group-title {
+  color: var(--muted);
+}
+
+.devx-group-facts {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: 3px 8px;
+  margin: 0 0 8px;
+  font-size: 12.5px;
+}
+
+.devx-group-facts dt {
+  color: var(--muted);
+}
+
+.devx-group-facts dd {
+  margin: 0;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+
+.devx-group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.devx-group-missing {
+  display: block;
+  padding: 8px 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.devx-group-foot {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
