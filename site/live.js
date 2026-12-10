@@ -271,6 +271,9 @@ async function fillPill() {
 function reveal() {
   const nodes = document.querySelectorAll('#welcome .welcome-block > h2, #welcome .steps > li, #welcome .features > *, #welcome .free-card, #welcome .faq details, #welcome .welcome-cta');
   if (!nodes.length || !('IntersectionObserver' in window)) return;
+  // Where the browser can tie animations to scrolling, style.css does the
+  // reveals itself (the topo landing block); this is the fallback.
+  if (window.CSS?.supports?.('animation-timeline: view()')) return;
   const seen = new IntersectionObserver(
     (entries) =>
       entries.forEach((entry) => {

@@ -92,7 +92,9 @@ function intro(gate) {
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((t) => removeEventListener(t, close));
   };
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((t) => addEventListener(t, close, { passive: true }));
-  setTimeout(() => scramble(tag, 'Texas real estate, live.'), 900);
+  // The tagline fades up into place (style.css .fx-intro-tag.in).
+  tag.textContent = 'Texas real estate, live.';
+  setTimeout(() => tag.classList.add('in'), 900);
   setTimeout(close, 2900);
   // If the page turns out to be signed in, drop the card at once.
   new MutationObserver(() => gate.hidden && close()).observe(gate, { attributes: true, attributeFilter: ['hidden'] });
