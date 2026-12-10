@@ -1,9 +1,9 @@
 // devmap-skyline.js — the Development map's 3D view: every located project as a
 // block where it was filed, as tall as its filed cost, on a tilted dark map.
 // MapLibre GL (vendor/maplibre-gl.mjs, copied by build-site.ts) loads only when
-// someone first switches to 3D; the flat Leaflet map stays the default.
+// the map first opens (3D is the default where WebGL works; 2D is one click away).
 // The block math lives in skyline.js.
-import { blockFeatures, densestSpot, placeBlocks, SCALE_STOPS } from './skyline.js';
+import { blockFeatures, densestSpot, newlyShown, placeBlocks, RISE_MS, riseAt, SCALE_STOPS } from './skyline.js';
 
 let lib = null;
 
@@ -45,6 +45,14 @@ export function canUse3d() {
 
 const TILT = 58;
 const TURN = -18;
+/** A block just filed in the time-lapse glows near white, then settles into its category color. */
+const FRESH_COLOR = ['interpolate', ['linear'], ['coalesce', ['feature-state', 'fresh'], 0], 0, ['to-color', ['get', 'color']], 1, '#fbf3e8'];
+/** A rising block's share of its height (feature state, 1 once it has risen). */
+const RISE = ['coalesce', ['feature-state', 'rise'], 1];
+/** Degrees per millisecond the camera turns while the time-lapse plays: about a quarter turn over three years of filings. */
+const ORBIT = 0.0011;
+/** At most this many of a month's new blocks rise; the rest appear in place. */
+const MAX_RISING = 150;
 
 /**
  * Opens the 3D view inside `node` (the Leaflet container, above its pins).
@@ -109,14 +117,17 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
       version: 8,
       sources: {
         osm: { type: 'raster', tiles: [tiles], tileSize: 256, maxzoom: 19, attribution },
-        blocks: { type: 'geojson', data: empty }
+        blocks: { type: 'geojson', data: empty },
+        rings: { type: 'geojson', data: empty }
       },
       layers: [
         { id: 'ground', type: 'background', paint: { 'background-color': '#050607' } },
         // The street map, gray and dark, so the blocks carry the color.
         { id: 'streets', type: 'raster', source: 'osm', paint: { 'raster-saturation': -1, 'raster-brightness-max': 0.36, 'raster-contrast': 0.2, 'raster-fade-duration': 0 } },
-        { id: 'faint', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'solid'], 0], paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.34 } },
-        { id: 'solid', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'solid'], 1], paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.94, 'fill-extrusion-vertical-gradient': true } },
+        // Time-lapse: a ring spreads on the ground where a big new filing breaks through.
+        { id: 'rings', type: 'circle', source: 'rings', paint: { 'circle-pitch-alignment': 'map', 'circle-pitch-scale': 'viewport', 'circle-radius': ['coalesce', ['feature-state', 'r'], 0], 'circle-opacity': 0, 'circle-stroke-width': 1.5, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-opacity': ['coalesce', ['feature-state', 'o'], 0] } },
+        { id: 'faint', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'solid'], 0], paint: { 'fill-extrusion-color': FRESH_COLOR, 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.34 } },
+        { id: 'solid', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'solid'], 1], paint: { 'fill-extrusion-color': FRESH_COLOR, 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.94, 'fill-extrusion-vertical-gradient': true } },
         { id: 'lit', type: 'fill-extrusion', source: 'blocks', filter: ['in', ['get', 'i'], ['literal', []]], paint: { 'fill-extrusion-color': '#f0f0fa', 'fill-extrusion-height': ['+', ['get', 'h'], 0.5], 'fill-extrusion-opacity': 0.92 } }
       ]
     }
@@ -145,11 +156,70 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   let grow = reduced ? 1 : 0;
   let raf = 0;
   // Zoomed far out, blocks stand taller so they still read; every block by the same factor, so the comparison holds.
-  const height = (k = grow) => ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'h'], 2.6 * k], 12, ['*', ['get', 'h'], 1.3 * k], 15, ['*', ['get', 'h'], k]];
+  const height = (k = grow) => ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'h'], 2.6 * k, RISE], 12, ['*', ['get', 'h'], 1.3 * k, RISE], 15, ['*', ['get', 'h'], k, RISE]];
   const setHeights = () => {
     map.setPaintProperty('faint', 'fill-extrusion-height', height());
     map.setPaintProperty('solid', 'fill-extrusion-height', height());
   };
+  // ---- Time-lapse: new blocks rise out of the ground, big ones ring, and the camera turns slowly while it plays.
+  /** Blocks rising now: index → start time. */
+  const rising = new Map();
+  /** Ground rings spreading now: index → start time. */
+  const ringing = new Map();
+  let playing = false;
+  let held = false;
+  let lapseRaf = 0;
+  let lastFrame = 0;
+  const lapseFrame = (now) => {
+    lapseRaf = 0;
+    const dt = lastFrame ? Math.min(64, now - lastFrame) : 16;
+    lastFrame = now;
+    for (const [i, t0] of rising) {
+      const k = (now - t0) / RISE_MS;
+      if (k < 0) continue;
+      if (k >= 1) {
+        rising.delete(i);
+        map.removeFeatureState({ source: 'blocks', id: i });
+      } else map.setFeatureState({ source: 'blocks', id: i }, { rise: riseAt(k), fresh: Math.max(0, 1 - k * 1.15) });
+    }
+    for (const [i, t0] of ringing) {
+      const k = (now - t0) / 1100;
+      if (k >= 1) {
+        ringing.delete(i);
+        map.removeFeatureState({ source: 'rings', id: i });
+      } else if (k >= 0) map.setFeatureState({ source: 'rings', id: i }, { r: 4 + 36 * (1 - Math.pow(1 - k, 3)), o: 0.85 * (1 - k) });
+    }
+    if (playing && !held && !map.isEasing?.()) map.setBearing(map.getBearing() + dt * ORBIT);
+    if (rising.size || ringing.size || (playing && !held)) lapseRaf = requestAnimationFrame(lapseFrame);
+    else lastFrame = 0;
+  };
+  const wake = () => {
+    if (!lapseRaf) lapseRaf = requestAnimationFrame(lapseFrame);
+  };
+  /** The newly filed blocks rise, a little apart so a busy month ripples instead of jumping. Past the biggest
+   * MAX_RISING a month's smaller blocks just appear: they are specks at city scale, and each rising block costs a
+   * feature-state update every frame. */
+  const raise = (all) => {
+    const added = all.slice(0, MAX_RISING);
+    const now = performance.now();
+    const step = Math.min(18, 320 / Math.max(1, added.length));
+    added.forEach((i, k) => {
+      rising.set(i, now + k * step);
+      map.setFeatureState({ source: 'blocks', id: i }, { rise: 0, fresh: 1 });
+    });
+    const rings = added.slice(0, 8);
+    map.getSource('rings').setData({
+      type: 'FeatureCollection',
+      features: rings.map((i) => ({ type: 'Feature', id: i, properties: { color: colorOf(blocks[i].project) }, geometry: { type: 'Point', coordinates: [blocks[i].lng, blocks[i].lat] } }))
+    });
+    for (const [i] of ringing) map.removeFeatureState({ source: 'rings', id: i });
+    ringing.clear();
+    rings.forEach((i, k) => ringing.set(i, now + k * 60));
+    wake();
+  };
+  /** Whoever drags, turns or zooms the map takes the camera back until the next Play. */
+  for (const type of ['dragstart', 'rotatestart', 'pitchstart', 'zoomstart']) map.on(type, (e) => e.originalEvent && (held = true));
+
   const lit = () => map.setFilter('lit', ['in', ['get', 'i'], ['literal', [hoverI, selI].filter((i) => i >= 0)]]);
   const data = () => map.getSource('blocks').setData(blockFeatures(blocks, shownIds, colorOf));
   data();
@@ -230,11 +300,27 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   };
   let closed = false;
   return {
-    /** The filters changed: only these projects' blocks stand. */
-    show(next) {
+    /** The filters changed: only these projects' blocks stand. With rise (the time-lapse), the new ones rise out of the ground. */
+    show(next, { rise = false } = {}) {
       if (closed) return;
+      const added = rise && !reduced ? newlyShown(blocks, shownIds, next) : [];
       shownIds = next;
+      // A block that left mid-rise (the time-lapse went back) stands at full height if it returns.
+      for (const [i] of rising) {
+        if (next && !next.has(blocks[i].project)) {
+          rising.delete(i);
+          map.removeFeatureState({ source: 'blocks', id: i });
+        }
+      }
       data();
+      if (added.length) raise(added);
+    },
+    /** The time-lapse started or stopped: while it plays, the camera turns slowly round the city. */
+    play(on) {
+      if (closed) return;
+      playing = Boolean(on) && !reduced;
+      if (playing) held = false;
+      wake();
     },
     hover(project) {
       if (closed) return;
@@ -261,6 +347,7 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
       if (closed) return null;
       closed = true;
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(lapseRaf);
       sizer.disconnect();
       const c = map.getCenter();
       const at = { lat: c.lat, lng: c.lng, zoom: map.getZoom() + 1 };

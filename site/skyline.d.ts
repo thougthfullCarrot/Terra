@@ -50,3 +50,6 @@ export function blockFeatures<P extends SkylineProject>(
   }>;
 };
 export function densestSpot(blocks: Block[], cell?: number): { lat: number; lng: number } | null;
+export const RISE_MS: number;
+export function riseAt(k: number): number;
+export function newlyShown<P extends SkylineProject>(blocks: Block<P>[], prev: Set<P> | null, next: Set<P> | null): number[];

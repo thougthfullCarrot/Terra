@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockFeatures, blockHeight, blockSide, densestSpot, footprint, isReviewed, MAX_SIDE, MIN_SIDE, placeBlocks, SCALE_STOPS } from '../../site/skyline.js';
+import { blockFeatures, blockHeight, blockSide, densestSpot, footprint, isReviewed, MAX_SIDE, MIN_SIDE, newlyShown, placeBlocks, riseAt, SCALE_STOPS } from '../../site/skyline.js';
 
 type Block = { project: { id: string }; lat: number; lng: number; side: number; moved: number };
 const M_PER_DEG_LAT = 110540;
@@ -94,5 +94,32 @@ describe('the 3D view: placing blocks', () => {
     expect(spot.lat).toBeGreaterThan(29.75);
     expect(spot.lat).toBeLessThan(29.78);
     expect(densestSpot([])).toBeNull();
+  });
+});
+
+describe('the 3D time-lapse: blocks rise as they are filed', () => {
+  it('rises from the ground, overshoots a little, and settles at full height', () => {
+    expect(riseAt(0)).toBe(0);
+    expect(riseAt(-1)).toBe(0);
+    expect(riseAt(Number.NaN)).toBe(0);
+    expect(riseAt(1)).toBe(1);
+    expect(riseAt(2)).toBe(1);
+    const curve = Array.from({ length: 99 }, (_, i) => riseAt((i + 1) / 100));
+    expect(Math.max(...curve)).toBeGreaterThan(1);
+    expect(Math.max(...curve)).toBeLessThan(1.15);
+    expect(riseAt(0.3)).toBeGreaterThan(0.5);
+  });
+
+  it('finds the blocks a month added, biggest first', () => {
+    const a = project('a', { cost: 1e6 });
+    const b = project('b', { cost: 9e6, lat: 29.8 });
+    const c = project('c', { cost: 4e6, lat: 29.7 });
+    const blocks = placeBlocks([a, b, c]);
+    const at = (p: unknown) => blocks.findIndex((x) => x.project === p);
+    expect(newlyShown(blocks, new Set([a]), new Set([a, b, c]))).toEqual([at(b), at(c)]);
+    // Nothing rises when the view goes from everything to fewer, or when nothing was shown before.
+    expect(newlyShown(blocks, new Set([a, b, c]), new Set([a]))).toEqual([]);
+    expect(newlyShown(blocks, null, new Set([a]))).toEqual([]);
+    expect(newlyShown(blocks, new Set([a]), null)).toEqual([at(b), at(c)]);
   });
 });

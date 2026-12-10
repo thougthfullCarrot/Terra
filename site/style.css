@@ -11627,8 +11627,9 @@ body[data-workspace='map'] .devx.mapfirst .devx-body {
 
 .devx-lapse-chip {
   position: absolute;
-  z-index: 610;
-  top: 16px;
+  z-index: 800;
+  /* Below the filter pills and the 2D/3D tools, so neither covers the month. */
+  top: 112px;
   left: 50%;
   margin: 0;
   padding: 8px 14px;

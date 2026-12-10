@@ -153,3 +153,32 @@ export function densestSpot(blocks, cell = 2500) {
   return best.cost > 0 ? { lat: best.lat / best.cost, lng: best.lng / best.cost } : { lat: blocks[0].lat, lng: blocks[0].lng };
 }
 
+
+/** How long a block takes to rise out of the ground in the time-lapse, in milliseconds. */
+export const RISE_MS = 760;
+
+/**
+ * A rising block's height as a share of its full height, `k` from 0 (just
+ * filed) to 1 (done): fast out of the ground, a small overshoot, then settled.
+ */
+export function riseAt(k) {
+  if (!(k > 0)) return 0;
+  if (k >= 1) return 1;
+  const c1 = 1.25;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+}
+
+/**
+ * The block indexes that stand in `next` but did not in `prev` (each a Set of
+ * projects, null meaning every project), biggest filed cost first: the
+ * time-lapse's newly filed blocks, which rise instead of appearing.
+ */
+export function newlyShown(blocks, prev, next) {
+  if (!prev) return [];
+  const out = [];
+  blocks.forEach((b, i) => {
+    if ((!next || next.has(b.project)) && !prev.has(b.project)) out.push(i);
+  });
+  return out.sort((a, b) => (blocks[b].project.cost ?? 0) - (blocks[a].project.cost ?? 0) || a - b);
+}
