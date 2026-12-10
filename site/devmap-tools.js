@@ -395,6 +395,14 @@ export function mapTools(L, map, { shown, where, catOf, catKey, onPick, money })
   map.on('unload', () => clearInterval(timer));
 
   return {
+    /** The toolbar, for the map's other controls (the 2D/3D switch). */
+    bar,
+    say,
+    /** Ends a tour and a radius (the 3D view took over). */
+    stop() {
+      if (tour) endTour();
+      if (radius) setRadius(false);
+    },
     /** The shown projects changed (filters): redraw the terrain and the radius totals; a tour ends. */
     refresh() {
       drawTerrain();

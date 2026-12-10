@@ -30,7 +30,10 @@ import { publishedReports, reportPopup, reportsSection } from './devreports-view
 import { matchSmaller } from './devreports.js';
 import { categoryBadge, categoryClass, glyphSvg } from './devicons.js';
 import { mapTools } from './devmap-tools.js';
+import { canUse3d, openSkyline } from './devmap-skyline.js';
 
+/** sessionStorage: the Development map's last view, '2d' or '3d'. */
+const VIEW_KEY = 'terra-devmap-view';
 export const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
 
@@ -1223,6 +1226,11 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
 
   let last = null;
   let tools = null;
+  /** The 3D view while it's open, and whether to open it once the first projects are shown. */
+  let sky = null;
+  let skyBusy = false;
+  let wantSky = false;
+  let enterSky = null;
   const api = {
     /** Smaller pins to show: a set of filing ids, or null for none. */
     showSmall(ids) {
@@ -1255,6 +1263,11 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
       if (keepView && fitted) draw();
       else fit();
       tools?.refresh();
+      sky?.show(new Set(shown));
+      if (wantSky) {
+        wantSky = false;
+        enterSky?.();
+      }
     },
     /** A ring that spreads once where each project sits, in its category color (the time-lapse's new filings). */
     blip(list) {
@@ -1273,6 +1286,7 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
       if (map !== liveMap) return;
       const was = hovered;
       hovered = project;
+      sky?.hover(project);
       if (was) decorate(was);
       if (project) decorate(project);
     },
@@ -1281,6 +1295,11 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
       if (map !== liveMap) return;
       const was = chosen;
       chosen = project;
+      // In 3D the block lights and the 3D camera moves; the flat map underneath only keeps up.
+      if (sky) {
+        sky.select(project, fly);
+        fly = false;
+      }
       if (was) {
         for (const m of [pins.get(was), pills.get(was)]) m?.setZIndexOffset(0);
         decorate(was);
@@ -1313,6 +1332,96 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
     }
   };
   tools = mapTools(L, map, { shown: () => shown, where, catOf, catKey: projectCategory, onPick, money });
+
+  // ---- 2D / 3D: the same projects as blocks as tall as their filed cost (devmap-skyline.js).
+  // The flat map stays the default; MapLibre loads only on the first switch to 3D.
+  if (canUse3d()) {
+    const sep = document.createElement('span');
+    sep.className = 'devx-tools-sep';
+    sep.setAttribute('aria-hidden', 'true');
+    const viewButton = (id, label, title) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `devx-tool devx-view t-${id}`;
+      b.textContent = label;
+      b.title = title;
+      return b;
+    };
+    const flat = viewButton('2d', '2D', 'The flat map, every project a pin at its exact spot');
+    const tall = viewButton('3d', '3D', 'Every project as a block as tall as its filed cost');
+    tools.bar.prepend(flat, tall, sep);
+    const syncView = () => {
+      flat.setAttribute('aria-pressed', String(!sky));
+      tall.setAttribute('aria-pressed', String(Boolean(sky)));
+      node.classList.toggle('devx-sky-on', Boolean(sky));
+      wrap.classList.toggle('sky-on', Boolean(sky));
+    };
+    const remember = (view) => {
+      try {
+        sessionStorage.setItem(VIEW_KEY, view);
+      } catch {
+        // Storage blocked: the choice lasts for this map only.
+      }
+    };
+    enterSky = async () => {
+      if (sky || skyBusy || map !== liveMap) return;
+      skyBusy = true;
+      tall.setAttribute('aria-busy', 'true');
+      tools.stop();
+      tools.say('Loading the 3D view…');
+      try {
+        const c = map.getCenter();
+        const opened = await openSkyline({
+          node,
+          projects: located,
+          ids: new Set(shown),
+          colorOf: (p) => catOf.get(projectCategory(p))?.color ?? '#9b958d',
+          labelOf: (p) => catOf.get(projectCategory(p))?.label ?? 'Other',
+          tiles: TILES,
+          attribution: ATTRIBUTION,
+          view: { lat: c.lat, lng: c.lng, zoom: map.getZoom() },
+          money,
+          onPick,
+          reduced: reduceMotion(),
+          panelSide: () => (wide() && wrap.classList.contains('panel-open') ? Math.min(420, node.clientWidth * 0.45) : 0)
+        });
+        if (map !== liveMap) return void opened.close();
+        sky = opened;
+        if (chosen) sky.select(chosen);
+        tools.say('');
+        remember('3d');
+      } catch {
+        tools.say("The 3D view couldn't start in this browser.");
+        setTimeout(() => tools.say(''), 4000);
+      } finally {
+        skyBusy = false;
+        tall.removeAttribute('aria-busy');
+        syncView();
+      }
+    };
+    const leave = () => {
+      if (!sky) return;
+      const at = sky.close();
+      sky = null;
+      remember('2d');
+      syncView();
+      if (at) map.setView([at.lat, at.lng], Math.round(at.zoom), { animate: false });
+      draw();
+    };
+    flat.addEventListener('click', leave);
+    tall.addEventListener('click', () => enterSky());
+    map.on('unload', () => {
+      sky?.close();
+      sky = null;
+    });
+    syncView();
+    // A visitor who left the last map in 3D gets 3D again once the first projects are placed.
+    try {
+      wantSky = sessionStorage.getItem(VIEW_KEY) === '3d';
+    } catch {
+      wantSky = false;
+    }
+  }
   return api;
 }
 

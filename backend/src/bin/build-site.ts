@@ -7,6 +7,7 @@
  *   site/vendor/resume.js            resume text extraction (PDF, DOCX, text)
  *   site/vendor/pdf.worker.min.mjs   pdf.js's worker, copied as published
  *   site/vendor/leaflet.js, .css     the market data development map, copied as published
+ *   site/vendor/maplibre-gl.mjs, -worker.mjs, .css   the development map's 3D view, copied as published
  *
  *   npm run build:site
  *
@@ -39,3 +40,6 @@ await mkdir(resolve(site, 'vendor'), { recursive: true });
 await copyFile(require.resolve('pdfjs-dist/build/pdf.worker.min.mjs'), resolve(site, 'vendor/pdf.worker.min.mjs'));
 await copyFile(require.resolve('leaflet/dist/leaflet.js'), resolve(site, 'vendor/leaflet.js'));
 await copyFile(require.resolve('leaflet/dist/leaflet.css'), resolve(site, 'vendor/leaflet.css'));
+// MapLibre GL finds its worker beside its own file, so both go in vendor/ together.
+const maplibre = dirname(require.resolve('maplibre-gl/dist/maplibre-gl.mjs'));
+for (const file of ['maplibre-gl.mjs', 'maplibre-gl-worker.mjs', 'maplibre-gl.css']) await copyFile(resolve(maplibre, file), resolve(site, 'vendor', file));
