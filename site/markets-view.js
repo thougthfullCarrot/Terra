@@ -32,6 +32,7 @@ import {
   writeMarketHash
 } from './market.js';
 import { developmentMap, disposeMap } from './devmap.js';
+import { glidePill } from './glide.js';
 import { followButton } from './watch-view.js';
 import { marketItem } from './watch.js';
 import { leasesView, reportsView } from './market-tools.js';
@@ -768,6 +769,7 @@ function cityView(city, focus) {
   if (missing.length) panel.append(missingNote(market, missing));
   box.append(tabs, panel);
   frag.append(box);
+  glidePill(tabs, '[aria-selected="true"]', 'city-topics');
 
   const points = talkingPoints(market, focus);
   if (points) frag.append(points);

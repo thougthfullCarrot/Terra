@@ -14591,3 +14591,67 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
   .seg-pill, .sel-glide, .sector-bar { transition: none; }
   .dl-arc { animation: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   Markets, fluid (markets-stage.js): the metro on stage beside a Texas map,
+   the rail's wait line, rank dots, and words that never break mid-word.
+   --------------------------------------------------------------------------- */
+.mstage-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center; }
+.mstage-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
+@media (min-width: 1100px) {
+  .mstage-body { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: clamp(24px, 4vw, 64px); }
+}
+.mstage-city { overflow-wrap: normal; white-space: normal; }
+.mstage-city .word { display: inline-block; white-space: nowrap; }
+.mstage-body .mstage-fig b { font-size: clamp(26px, 2.7vw, 50px); white-space: nowrap; }
+.mstage-map { margin: 0; display: grid; gap: 10px; }
+.mstage-map .tx-map { width: 100%; max-width: 520px; justify-self: center; }
+.mstage-map .tx-land { fill: rgb(var(--hz) / 0.04); stroke: rgb(var(--hz) / 0.5); }
+.mstage-map .tx-dot { fill: rgb(var(--hz) / 0.55); stroke: #050607; }
+.mstage-map .tx-halo { fill: rgb(var(--hz)); opacity: 0.08; }
+.mstage-map .tx-pin.hot .tx-dot { fill: rgb(var(--hz)); }
+.mstage-map .tx-pin.hot .tx-halo { opacity: 0.22; }
+.mstage-map .tx-label {
+  font: 700 11px 'Archivo', 'Arial Narrow', sans-serif; font-stretch: 112%; letter-spacing: 0.08em; text-transform: uppercase;
+  fill: rgb(var(--hz) / 0.8); stroke: #050607; stroke-width: 4px;
+}
+.mstage-map .tx-pin.hot .tx-label { fill: rgb(var(--hz)); }
+.mstage-map .tx-n { font: 500 10px 'Geist Mono', ui-monospace, monospace; fill: rgb(var(--hz) / 0.55); letter-spacing: 0; }
+.mstage-map .tx-ring circle { stroke: rgb(var(--hz)); }
+.mstage-map-note { margin: 0; text-align: right; font-size: 12.5px; color: rgb(var(--hz) / 0.45); }
+@media (max-width: 1099px) { .mstage-map { max-width: 460px; } .mstage-map .tx-map { width: calc(100% - 52px); justify-self: start; } .mstage-map-note { text-align: left; } }
+
+/* The rail's line fills while the stage waits to move on (--wait, 0 to 1). */
+.mstage-rail button { position: relative; }
+.mstage-rail button::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: rgb(var(--hz));
+  transform: scaleX(var(--wait, 0)); transform-origin: left; opacity: 0.55;
+}
+.mstage-rail button[aria-current='true']:not([style*='--wait'])::after { transform: none; opacity: 0; }
+
+/* Rank dots: one per ranked metro, the one on stage filled. */
+.mstage-fig .rank { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rank-dots { display: inline-flex; gap: 3px; }
+.rank-dots i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid rgb(var(--hz) / 0.35); }
+.rank-dots i.on { background: rgb(var(--hz)); border-color: rgb(var(--hz)); }
+@media (prefers-reduced-motion: no-preference) {
+  .rank-dots i { animation: rank-dot 420ms cubic-bezier(0.23, 1, 0.32, 1) backwards; animation-delay: calc(var(--d) * 30ms); }
+  .rank-dots i.on { animation-name: rank-dot-on; }
+}
+@keyframes rank-dot { from { opacity: 0; transform: scale(0.3); } }
+@keyframes rank-dot-on { 0% { opacity: 0; transform: scale(0.3); } 60% { transform: scale(1.6); } }
+
+.mcompare-bar .track i { transition: left 640ms cubic-bezier(0.23, 1, 0.32, 1), width 640ms cubic-bezier(0.23, 1, 0.32, 1), background 300ms; }
+.mcompare-bar { transition: color 200ms; }
+
+/* A pill that slides under the picked tab in rows a view redraws (glide.js). */
+.has-pill { position: relative; isolation: isolate; }
+.glide-pill {
+  position: absolute; left: 0; top: 0; z-index: -1; border-radius: 4px; background: rgb(240 240 250); pointer-events: none;
+  transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), width 0.5s cubic-bezier(0.23, 1, 0.32, 1), height 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.has-pill > .city-tab[aria-selected='true'],
+.has-pill > .chip[aria-pressed='true'],
+.has-pill > .chip[aria-current='page'],
+.has-pill > .chip[aria-current='true'] { background: transparent !important; border-color: transparent !important; color: #050607 !important; transition: color 0.3s; }
+@media (prefers-reduced-motion: reduce) { .glide-pill { transition: none; } }
