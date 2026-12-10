@@ -312,8 +312,15 @@ function setAuthMode(mode) {
   $('signin-submit').textContent = mode === 'create' ? 'Create free account' : 'Email me a sign-in code';
 }
 
-function toForm(mode) {
+/** Opens the hero's email form in place of its two buttons (it waits behind them until someone asks for it). */
+function openHeroForm() {
+  $('gate')?.classList.add('form-open');
+}
+
+function toForm(mode, why = '') {
   setAuthMode(mode);
+  openHeroForm();
+  if (why) note('signin-status', why);
   $('gate').scrollIntoView({ behavior: 'smooth', block: 'center' });
   ($('verify').hidden ? $('signin-email') : $('verify-code')).focus({ preventScroll: true });
 }
@@ -324,6 +331,9 @@ function bindSignIn() {
   $('signin-jump').addEventListener('click', () => toForm('signin'));
   $('welcome-start').addEventListener('click', () => toForm('create'));
   $('welcome-signin').addEventListener('click', () => toForm('signin'));
+  // The hero's two buttons: the map is for members, so it starts an account too, and says so.
+  $('hero-map')?.addEventListener('click', () => toForm('create', 'The map is free with an account. Enter your email to make one, or switch to Sign in.'));
+  $('hero-create')?.addEventListener('click', () => toForm('create'));
   $('signin').addEventListener('submit', async (event) => {
     event.preventDefault();
     const email = $('signin-email').value.trim();

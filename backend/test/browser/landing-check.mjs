@@ -160,6 +160,8 @@ async function open(size, theme, hash = '', { signedIn = false, access = 'member
   return page;
 }
 const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() => false);
+/** An element's text as written, not as CSS shows it (innerText comes back in the uppercase the styles set). */
+const words = (page, sel) => page.locator(sel).first().evaluate((n) => n.textContent.replace(/\s+/g, ' ').trim());
 const shot = async (page, name, fullPage = false) => shots && page.screenshot({ path: `${shots}/${before ? 'before' : 'after'}-${name}.png`, fullPage });
 const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
 const closeDialog = (page) => page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
@@ -237,9 +239,13 @@ if (!before) {
     const text = await page.locator('body').innerText();
     log('hero headline', ((await page.locator('#gate-title').getAttribute('aria-label')) ?? (await page.locator('#gate-title').innerText())) === 'Every Texas CRE development on one map.');
     log('hero lede', (await page.locator('#gate .lede').innerText()).includes('Terra places projects from public building records on a map of Texas'));
-    log('hero note', (await page.locator('#gate-lede').innerText()) === 'Free to use. Create an account to get started.');
-    log('main actions are Create free account and Sign in', (await page.locator('#mode-create').innerText()) === 'Create free account' && (await page.locator('#mode-signin').innerText()) === 'Sign in');
-    log('free-access section', (await page.locator('#free-title').innerText()) === '$0. For anyone.');
+    log('hero note', (await words(page, '#gate-lede')) === 'Free to use. Create an account to get started.');
+    log('main actions are See the map and Create free account', /^See the map/.test(await words(page, '#hero-map')) && (await words(page, '#hero-create')) === 'Create free account');
+    log('the email form waits behind the two buttons', !(await visible(page, '#signin-email')) && !(await visible(page, '#mode-create')));
+    await page.click('#hero-map');
+    log('See the map opens the form, in create mode, and says why', (await visible(page, '#signin-email')) && !(await visible(page, '#hero-ctas')) && (await page.locator('#mode-create').getAttribute('aria-pressed')) === 'true' && /free with an account/.test(await page.locator('#signin-status').innerText()));
+    log('the form keeps Create free account and Sign in', (await words(page, '#mode-create')) === 'Create free account' && (await words(page, '#mode-signin')) === 'Sign in');
+    log('free-access section', (await words(page, '#free-title')) === '$0. For anyone.');
     const nav = await page.locator('nav.landing-nav a').allInnerTexts();
     log('no Pricing in the landing nav', !nav.some((t) => /pric/i.test(t)), JSON.stringify(nav));
     for (const href of await page.locator('nav.landing-nav a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
@@ -263,6 +269,7 @@ if (!before) {
   {
     const otp = [];
     const page = await open('desk', 'light', '', { otp });
+    await page.click('#hero-create');
     await page.fill('#signin-email', 'lee@gmail.com');
     await page.click('#signin-submit');
     await page.waitForTimeout(500);
@@ -272,15 +279,15 @@ if (!before) {
 
     const otp2 = [];
     const page2 = await open('desk', 'light', '', { otp: otp2 });
-    await page2.click('#mode-signin');
-    log('Sign in switches the button wording', (await page2.locator('#signin-submit').innerText()) === 'Email me a sign-in code' && (await page2.locator('#mode-signin').getAttribute('aria-pressed')) === 'true');
+    await page2.click('#signin-jump');
+    log('Sign in switches the button wording', (await words(page2, '#signin-submit')) === 'Email me a sign-in code' && (await page2.locator('#mode-signin').getAttribute('aria-pressed')) === 'true');
     await page2.fill('#signin-email', 'new@gmail.com');
     await page2.click('#signin-submit');
     await page2.waitForTimeout(500);
     log('Sign in never creates an account', otp2.length === 1 && otp2[0].create_user === false);
     log('an unknown email on Sign in points to Create free account', /Create free account/.test(await page2.locator('#signin-status').innerText()), await page2.locator('#signin-status').innerText());
     await page2.click('#welcome-start');
-    log('the bottom Create free account button returns to create mode', (await page2.locator('#signin-submit').innerText()) === 'Create free account');
+    log('the bottom Create free account button returns to create mode', (await words(page2, '#signin-submit')) === 'Create free account');
     await page2.click('#signin-jump');
     log('the header Sign in button switches to sign-in mode', (await page2.locator('#mode-signin').getAttribute('aria-pressed')) === 'true');
     await page2.context().close();
@@ -290,11 +297,21 @@ if (!before) {
   {
     const page = await open('desk', 'light');
     const seen = [];
+    // The hero's buttons first; Create free account opens the form, and the keyboard carries on into it.
+    await page.focus('#hero-create');
+    await page.keyboard.press('Enter');
+    seen.push(await page.evaluate(() => document.activeElement?.id || ''));
     for (let i = 0; i < 30; i++) {
       await page.keyboard.press('Tab');
       seen.push(await page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent?.trim().slice(0, 30)));
     }
-    log('Tab reaches the create/sign-in switch, the email field and the submit button', ['mode-create', 'mode-signin', 'signin-email', 'signin-submit'].every((id) => seen.includes(id)));
+    // The form opens with the email box focused, so the switch above it is reached going back.
+    await page.focus('#signin-email');
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Shift+Tab');
+      seen.push(await page.evaluate(() => document.activeElement?.id || ''));
+    }
+    log('Tab reaches the create/sign-in switch, the email field and the submit button', ['mode-create', 'mode-signin', 'signin-email', 'signin-submit'].every((id) => seen.includes(id)), seen.join(',').replace(/\s+/g, ' '));
     const ring = await page.evaluate(() => {
       document.getElementById('mode-signin').focus();
       return getComputedStyle(document.getElementById('mode-signin')).outlineStyle;
@@ -309,13 +326,13 @@ if (!before) {
     log('tour opens from ?tour', await visible(page, '#pitch'));
     const total = await page.locator('#pitch .pitch-slide').count();
     log('tour is six slides: welcome, four features, get started', total === 6, String(total));
-    log('progress starts at 1 / 6', (await page.locator('#pitch-count').innerText()) === '1 / 6');
+    log('progress starts at 1 / 6', (await words(page, '#pitch-count')) === '1 / 6');
     await page.keyboard.press('ArrowRight');
-    log('ArrowRight moves on and the bar grows', (await page.locator('#pitch-count').innerText()) === '2 / 6' && Math.abs(parseFloat(await page.locator('#pitch-progress').evaluate((n) => n.style.width)) - (2 / 6) * 100) < 0.1);
+    log('ArrowRight moves on and the bar grows', (await words(page, '#pitch-count')) === '2 / 6' && Math.abs(parseFloat(await page.locator('#pitch-progress').evaluate((n) => n.style.width)) - (2 / 6) * 100) < 0.1);
     const labels = await page.locator('#pitch .pitch-slide').evaluateAll((s) => s.map((n) => n.getAttribute('aria-label')));
     log('slide order', JSON.stringify(labels) === JSON.stringify(['1 of 6: Welcome', '2 of 6: Jobs', '3 of 6: Development map', '4 of 6: News and Deal of the week', '5 of 6: Events', '6 of 6: Get started']), JSON.stringify(labels));
     await page.keyboard.press('End');
-    log('last slide offers Create free account and Sign in', (await page.locator('#pitch-start').innerText()) === 'Create free account' && (await visible(page, '#pitch-signin')));
+    log('last slide offers Create free account and Sign in', (await words(page, '#pitch-start')) === 'Create free account' && (await visible(page, '#pitch-signin')));
     await page.click('#pitch-signin');
     await page.waitForTimeout(400);
     log('the tour Sign in closes it and opens the form in sign-in mode', !(await visible(page, '#pitch')) && (await page.locator('#mode-signin').getAttribute('aria-pressed')) === 'true');
@@ -341,7 +358,7 @@ if (!before) {
     await member.click('#home-tour');
     await member.waitForTimeout(300);
     await member.keyboard.press('End');
-    log('signed in, the tour ends with Go to my welcome screen and no sign-in', (await member.locator('#pitch-start').innerText()) === 'Go to my welcome screen' && !(await visible(member, '#pitch-signin')));
+    log('signed in, the tour ends with Go to my welcome screen and no sign-in', (await words(member, '#pitch-start')) === 'Go to my welcome screen' && !(await visible(member, '#pitch-signin')));
     await member.goto(`${base}#jobs`);
     await member.waitForTimeout(500);
     await member.evaluate(() => document.getElementById('home-tour').click());
@@ -360,9 +377,9 @@ if (!before) {
     const hrefs = await page.locator('.home-cards a').evaluateAll((as) => as.map((a) => [a.querySelector('.home-card-title').textContent, a.getAttribute('href')]));
     log('four entry cards linking to each feature', JSON.stringify(hrefs) === JSON.stringify([['Jobs', '#'], ['Development map', '#markets&tool=map'], ['News', '#news'], ['Events', '#events']]), JSON.stringify(hrefs));
     log('Deal of the week link goes to News', (await page.locator('#home-deal').getAttribute('href')) === '#news&view=deal');
-    log('jobs count is the real number in the feed', (await page.locator('#home-jobs-count').innerText()) === `${jobs.length} open roles listed now`, await page.locator('#home-jobs-count').innerText());
-    log('news count is the real number of headlines', (await page.locator('#home-news-count').innerText()) === '8 headlines in the latest update');
-    log('events count is the real number of upcoming events', (await page.locator('#home-events-count').innerText()) === '4 upcoming events listed');
+    log('jobs count is the real number in the feed', (await words(page, '#home-jobs-count')) === `${jobs.length} open roles listed now`, await page.locator('#home-jobs-count').innerText());
+    log('news count is the real number of headlines', (await words(page, '#home-news-count')) === '8 headlines in the latest update');
+    log('events count is the real number of upcoming events', (await words(page, '#home-events-count')) === '4 upcoming events listed');
     log('the map card claims no count', !(await page.locator('#home-map .home-card-count').count()));
     log('Home tab is shown and current', (await page.locator('#tab-home').getAttribute('aria-current')) === 'page');
     log('Profile, saved jobs and the tour are reachable', (await visible(page, '#home-profile')) && (await visible(page, '#home-saved')) && (await visible(page, '#home-tour')));
@@ -379,7 +396,7 @@ if (!before) {
     await page.click('#home-profile');
     await page.waitForTimeout(400);
     log('Profile opens the profile page', await visible(page, '#profile'));
-    log('the profile says Free account', (await page.locator('#profile-access').innerText()) === 'Free account');
+    log('the profile says Free account', (await words(page, '#profile-access')) === 'Free account');
     await page.context().close();
 
     const tab = await open('desk', 'light', '#home', { signedIn: true });

@@ -183,6 +183,8 @@ export function startLandingWelcome() {
     const button = event.target.closest('[data-signup]');
     if (!button) return;
     document.getElementById('mode-create')?.click();
+    // The hero's email form waits behind its two buttons until someone asks for it.
+    document.getElementById('gate')?.classList.add('form-open');
     const email = document.getElementById('signin-email');
     document.getElementById('gate')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     setTimeout(() => email?.focus({ preventScroll: true }), 400);

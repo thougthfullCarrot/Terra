@@ -86,14 +86,18 @@
     <main class="page" id="main" tabindex="-1">
       <!-- Shown when accounts are configured and nobody is signed in: the landing hero with the sign-in form. -->
       <section id="gate" class="hero hz-hero" hidden aria-labelledby="gate-title">
-        <!-- Contour map (topo-hero.js): drifting terrain that ripples from the cursor. Decoration only, no data. -->
-        <canvas id="gate-field" class="gate-field" aria-hidden="true"></canvas>
+        <!-- The Texas slab (hero-slab.js) draws itself here, behind the copy: filed cost by metro, from filed.json. -->
         <div class="hero-copy">
           <p class="eyebrow hz-eyebrow">Commercial real estate · Texas</p>
           <!-- Live counts from stats.json (live.js startLanding); stays hidden until they arrive. -->
           <p class="live-pill" id="live-pill" hidden><span class="pulse" aria-hidden="true"></span><span><b id="live-roles">0</b> open roles at <b id="live-firms">0</b> firms<span id="live-updated"></span></span></p>
           <h1 id="gate-title">Every Texas CRE development <em>on one map.</em></h1>
           <p class="lede">Terra places projects from public building records on a map of Texas, with each one's stage and who is building it where the record says. Follow a project or a whole market, and find the entry-level roles behind them. Free to use.</p>
+          <!-- The two ways in. Either one (or Sign in, or any Create a free account further down) opens the email form below in their place (account.js). -->
+          <div class="hero-ctas" id="hero-ctas">
+            <button type="button" class="primary hero-cta" id="hero-map">See the map <span class="arr" aria-hidden="true">→</span></button>
+            <button type="button" class="hero-cta ghost" id="hero-create">Create free account</button>
+          </div>
           <!-- Create free account and Sign in share one email-code form; the mode only changes the wording and whether a new account may be made (account.js). -->
           <div class="auth-modes" role="group" aria-label="Create an account or sign in">
             <button type="button" class="auth-mode" id="mode-create" aria-pressed="true">Create free account</button>
