@@ -470,6 +470,8 @@
       </section>
 
       <div id="jobs-view">
+      <!-- Wide screens: filters in a rail on the left, the list and the posting beside it. Narrow: one column, as before. -->
+      <div class="jobs-rail">
       <div class="page-head">
         <h1 class="page-title">Open roles <span class="page-count" id="jobs-total"></span></h1>
         <p class="meta" id="meta" aria-live="polite">Loading postings…</p>
@@ -477,6 +479,8 @@
       </div>
       <!-- Today at a glance: counts from the feed, the resume match and the tracker (app.js drawToday). -->
       <section id="today" class="today" aria-label="Today" hidden></section>
+      <!-- Where the roles are: one dot per city, sized by count; a tap filters to that city (app.js drawJobsMap). -->
+      <div class="jobs-map" id="jobs-map" hidden></div>
       <form class="controls" id="controls" role="search" onsubmit="return false">
         <div class="chip-group">
           <span class="eyebrow">City</span>
@@ -491,7 +495,7 @@
             <span class="eyebrow">Firm</span>
             <select id="firm" name="firm"><option value="">All firms</option></select>
           </label>
-          <label>
+          <label class="sector-select">
             <span class="eyebrow">Sector</span>
             <select id="sector" name="sector"><option value="">All sectors</option></select>
           </label>
@@ -503,11 +507,20 @@
             </select>
           </label>
         </div>
+        <!-- Wide screens: sectors as a list with counts and share bars, the same filter as the Sector menu. -->
+        <div class="chip-group sector-group">
+          <span class="eyebrow">Sector</span>
+          <div class="sector-list" id="sector-list" role="group" aria-label="Sector"></div>
+        </div>
       </form>
+      </div>
 
+      <div class="jobs-main">
       <div class="summary">
         <p id="count" aria-live="polite"></p>
         <div class="summary-actions">
+          <div class="seg sort-seg" id="sort-seg" role="group" aria-label="Sort"></div>
+          <button type="button" id="hidden-toggle" class="link" hidden></button>
           <button type="button" id="saved-toggle" class="toggle" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>
             <span>Saved</span> <span class="toggle-count" id="saved-count">0</span>
@@ -590,6 +603,7 @@
             </p>
           </div>
         </dialog>
+      </div>
       </div>
       </div>
 

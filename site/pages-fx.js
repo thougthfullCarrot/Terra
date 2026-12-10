@@ -48,6 +48,11 @@ function collect(root) {
   found.push(...root.querySelectorAll(CARDS));
   for (const node of found) {
     if (seen.has(node)) continue;
+    // A Jobs card that only moved (jobs-fx.js glides it) has already come in once.
+    if (node.dataset?.kept) {
+      seen.add(node);
+      continue;
+    }
     seen.add(node);
     batch.push(node);
   }

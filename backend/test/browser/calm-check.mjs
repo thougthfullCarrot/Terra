@@ -7,6 +7,10 @@
 // and at 200% zoom, in dark and light, moves the mouse over the Events page and the job list, scrolls and
 // switches tabs, then checks that no light is painted, #main carries no pointer position, and no job card is
 // transformed. Also covers touch and reduced motion. Read-only; no network besides the local server.
+//
+// The faint contour map behind the pages (page-topo.js) came back by choice in the fluid redesign: it may bend
+// around the pointer, but it must stay behind the page and never take a click, and the night console's
+// .app-topo band stays retired.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
@@ -49,7 +53,13 @@ const leftovers = (page) =>
         break;
       }
     }
-    if (document.querySelector('.app-topo, .terrain-topo')) out.push('a contour canvas is on the page');
+    if (document.querySelector('.app-topo, .terrain-topo')) out.push("the night console's contour band is on the page");
+    const topo = document.querySelector('.page-topo');
+    if (topo) {
+      const cs = getComputedStyle(topo);
+      if (cs.pointerEvents !== 'none') out.push('the contour map takes clicks');
+      if (!(Number(cs.zIndex) < 0)) out.push('the contour map is not behind the page');
+    }
     return out;
   });
 

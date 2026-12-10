@@ -36,8 +36,10 @@ import { retiredRoute } from './retired.js';
 import { startPitch } from './pitch.js';
 import { setHomeJobs, startHome } from './home-view.js';
 import { stateBox } from './labels.js';
-import { startGateMap, startLanding, startTabSlider } from './live.js';
+import { countText, placeOf, startGateMap, startLanding, startTabSlider, texasMap } from './live.js';
+import { deadlineRing, glide, markKept, segmented, snapCards, startHighlight, startSwipe } from './jobs-fx.js';
 import { startTopoHero } from './topo-hero.js';
+import { pagePulse, startPageTopo } from './page-topo.js';
 import { startLandingWelcome } from './landing-welcome.js';
 
 const $ = (id) => document.getElementById(id);
@@ -46,6 +48,8 @@ const FILTER_LABELS = { firm: 'All firms', sector: 'All sectors' };
 const CHIP_FILTERS = { city: 'city-chips', kind: 'kind-chips' };
 const SELECT_FILTERS = FILTERS.filter((key) => !(key in CHIP_FILTERS));
 const SAVED_KEY = 'terra-saved';
+/** Jobs swiped away on this device: left out of the list until shown again. */
+const HIDDEN_KEY = 'terra-hidden-jobs';
 const THEME_KEY = 'terra-theme';
 
 let snapshot = null;
@@ -62,6 +66,7 @@ let profile = null;
 let matcher = null;
 /** Starred job ids: this device's list on the open site, the member's tracker when signed in. */
 let saved = readSaved();
+let hiddenJobs = readHidden();
 /** The jobs on screen, in order, so the detail panel can step through them. */
 let shown = [];
 /** Cards drawn at once; "Show more" adds the next batch, and any filter change starts over. */
@@ -275,6 +280,15 @@ function bind() {
     for (const key of SELECT_FILTERS) $(key).value = '';
   });
   $('saved-toggle').addEventListener('click', () => update({ saved: !state.saved }));
+  $('hidden-toggle').addEventListener('click', () => {
+    const count = hiddenJobs.size;
+    hiddenJobs = new Set();
+    writeHidden();
+    render();
+    toast(`${count} hidden ${count === 1 ? 'role is' : 'roles are'} back in the list.`);
+  });
+  startHighlight($('list'));
+  startSwipe($('list'), { save: swipeSave, hide: hideJob });
   $('best-toggle').addEventListener('click', () => update({ best: !state.best }));
 
   // Press / to search, as on most sites with a search box.
@@ -321,7 +335,13 @@ function render() {
   drawToday(jobs, now);
   drawChips();
 
-  shown = sortJobs(filterJobs(jobs, { ...state, savedIds: saved, bestIds }), state.sort);
+  const matching = sortJobs(filterJobs(jobs, { ...state, savedIds: saved, bestIds }), state.sort);
+  // The Saved view shows a saved job even if it was swiped away once.
+  shown = state.saved ? matching : matching.filter((job) => !hiddenJobs.has(job.id));
+  drawHiddenToggle(matching.length - shown.length);
+  drawJobsMap();
+  drawSectors();
+  drawSortSeg();
   const filtered = Boolean(state.q || state.saved || state.best || state.role || FILTERS.some((key) => state[key]));
   const roleName = state.role ? TITLE_GUIDE.find((entry) => entry.key === state.role)?.title : '';
   const strong = shown.filter((job) => scores.get(job.id)?.strong).length;
@@ -330,7 +350,7 @@ function render() {
     strong ? ` · ${strong} best ${strong === 1 ? 'match' : 'matches'} for you` : ''
   }`;
   $('clear').hidden = !filtered;
-  $('jobs-total').textContent = String(shown.length);
+  countText($('jobs-total'), $('jobs-total').textContent, String(shown.length));
   $('tab-jobs-count').textContent = String(jobs.length);
   setHomeJobs(jobs.length);
   drawSavedToggle();
@@ -347,7 +367,11 @@ function render() {
     // Beside the list, a posting kept through a re-sort stays drawn and highlighted, however far down it moved.
     const kept = WIDE.matches && panelJob ? shown.findIndex((j) => j.id === panelJob.id) : -1;
     if (kept >= limit) limit = Math.ceil((kept + 1) / PAGE_SIZE) * PAGE_SIZE;
-    $('list').replaceChildren(...shown.slice(0, limit).map((job, index) => card(job, now, index)));
+    const list = $('list');
+    const from = snapCards(list);
+    list.replaceChildren(...shown.slice(0, limit).map((job, index) => card(job, now, index)));
+    markKept(list, from);
+    glide(list, from);
     drawMore(now);
   }
 
@@ -525,6 +549,8 @@ function card(job, now, index) {
   if (deadline) {
     deadlineNode.textContent = deadline.text;
     deadlineNode.classList.toggle('urgent', deadline.urgent);
+    const days = daysLeft(job.deadline, now);
+    if (days != null && days >= 0 && days <= 30) deadlineNode.prepend(deadlineRing(days));
   } else {
     deadlineNode.remove();
   }
@@ -608,6 +634,138 @@ function readSaved() {
   } catch {
     return new Set();
   }
+}
+
+function readHidden() {
+  try {
+    return parseSaved(localStorage.getItem(HIDDEN_KEY));
+  } catch {
+    return new Set();
+  }
+}
+
+function writeHidden() {
+  try {
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hiddenJobs]));
+  } catch {
+    // Private windows can refuse storage; the job stays hidden for this visit.
+  }
+}
+
+/** A card swiped left: out of the list on this device, with Undo. */
+function hideJob(id) {
+  const job = snapshot?.jobs.find((j) => j.id === id);
+  if (!job) return;
+  hiddenJobs = new Set(hiddenJobs).add(id);
+  writeHidden();
+  render();
+  toast(`Hidden: ${job.role}.`, () => {
+    hiddenJobs = new Set(hiddenJobs);
+    hiddenJobs.delete(id);
+    writeHidden();
+    render();
+  });
+}
+
+/** A card swiped right: saved, as its bookmark would, with a ring from where it was. */
+function swipeSave(id, node) {
+  const job = snapshot?.jobs.find((j) => j.id === id);
+  if (!job) return;
+  const on = trackerOn() ? Boolean(stageOf(id)) : saved.has(id);
+  if (on) {
+    toast(trackerOn() ? 'Already in your tracker.' : 'Already saved.');
+    return;
+  }
+  flipSaved(job);
+  const button = node.querySelector('.save');
+  if (button) paintSave(button, job);
+  const r = node.getBoundingClientRect();
+  pagePulse(r.left + r.width * 0.85, r.top + r.height / 2, 1);
+}
+
+function drawHiddenToggle(count) {
+  const button = $('hidden-toggle');
+  button.hidden = !hiddenJobs.size;
+  button.textContent = count ? `${count} hidden · Show` : `${hiddenJobs.size} hidden · Show`;
+}
+
+/** Where the matching roles are, counted against the other filters; a dot filters to its city. */
+let mapCity = null;
+function drawJobsMap() {
+  const box = $('jobs-map');
+  const pool = filterJobs(snapshot.jobs, { ...state, city: '', savedIds: saved, bestIds }).filter((job) => state.saved || !hiddenJobs.has(job.id));
+  const counts = new Map();
+  for (const { value, count } of facet(pool, 'city')) {
+    const place = placeOf(value);
+    if (!place) continue;
+    counts.set(place.name, { value, count: (counts.get(place.name)?.count ?? 0) + count, at: place.at });
+  }
+  const ranked = [...counts.entries()].sort((a, b) => b[1].count - a[1].count);
+  if (!ranked.length) {
+    box.hidden = true;
+    return;
+  }
+  const pickedName = state.city ? (placeOf(state.city)?.name ?? null) : null;
+  const top = ranked.slice(0, 4).map(([name]) => name);
+  const places = ranked.map(([name, { value, count, at }]) => ({
+    name,
+    at,
+    r: 2.5 + Math.sqrt(count) * 1.5,
+    label: top.includes(name) || name === pickedName ? name : '',
+    count: top.includes(name) || name === pickedName ? count : null,
+    side: at[0] < -98.2 ? -1 : 1,
+    onPick: () => update({ city: state.city === value ? '' : value })
+  }));
+  const svg = texasMap(places, {
+    label: `Open roles by city: ${ranked.slice(0, 4).map(([name, { count }]) => `${name} ${count}`).join(', ')}`,
+    picked: pickedName,
+    from: mapCity,
+    animate: box.hidden || !box.firstChild
+  });
+  mapCity = pickedName;
+  box.replaceChildren(svg);
+  box.hidden = false;
+}
+
+/** Sector colors: fixed for the sectors Terra names, a steady pick from the same set for any other. */
+const SECTOR_TONES = ['#d27a52', '#6874c8', '#c9a347', '#4f9a7e', '#4c9cbf', '#c46a92', '#b4ad9f'];
+const SECTOR_TONE = { Development: 0, Investment: 1, Brokerage: 2, 'Property management': 3, Construction: 4 };
+function sectorTone(name) {
+  if (name in SECTOR_TONE) return SECTOR_TONES[SECTOR_TONE[name]];
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return SECTOR_TONES[h % SECTOR_TONES.length];
+}
+
+/** The Sector menu as a list: each sector's count against the other filters and its share as a bar. */
+function drawSectors() {
+  const pool = filterJobs(snapshot.jobs, { ...state, sector: '', savedIds: saved, bestIds }).filter((job) => state.saved || !hiddenJobs.has(job.id));
+  const counts = new Map(facet(pool, 'sector').map(({ value, count }) => [value, count]));
+  const values = facet(snapshot.jobs, 'sector').map(({ value }) => value);
+  const most = Math.max(1, ...counts.values());
+  const rows = values.map((value) => {
+    const count = counts.get(value) ?? 0;
+    const on = state.sector === value;
+    const button = el('button', `sector-row${on ? ' on' : ''}${count ? '' : ' empty'}`);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(on));
+    button.style.setProperty('--tone', sectorTone(value));
+    button.style.setProperty('--share', String(count / most));
+    button.append(el('span', 'sector-dot'), el('span', 'sector-name', value), el('span', 'sector-count', String(count)), el('span', 'sector-bar'));
+    button.addEventListener('click', () => update({ sector: on ? '' : value }));
+    return button;
+  });
+  $('sector-list').replaceChildren(...rows);
+}
+
+const SORT_LABELS = { newest: 'Newest', deadline: 'Closing', match: 'Best fit' };
+/** The Sort menu as buttons with a sliding pill; the menu stays the one source of the choices. */
+function drawSortSeg() {
+  const options = [...$('sort').options].map((option) => ({ value: option.value, label: SORT_LABELS[option.value] ?? option.textContent }));
+  segmented($('sort-seg'), options, state.sort, (value) => {
+    $('sort').value = value;
+    update({ sort: value }, true);
+  });
 }
 
 /* ---------------------------------------------------------------------------
@@ -1012,5 +1170,6 @@ setInterval(() => {
 startTabSlider();
 startGateMap();
 startTopoHero();
+startPageTopo();
 startLandingWelcome();
 startLanding();
