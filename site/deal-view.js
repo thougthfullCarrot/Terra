@@ -139,6 +139,7 @@ export async function dealView(body, sources, city, live = () => true) {
   }
   if (deal.why) step('Why it made sense', deal.why);
   card.append(list);
+  if (steps.cap != null) card.append(tryNumbers(deal, steps));
 
   card.append(
     el(
@@ -179,6 +180,91 @@ export async function dealView(body, sources, city, live = () => true) {
   }
   body.replaceChildren(...nodes);
   sources.replaceChildren(dealSourceNote(file));
+}
+
+/**
+ * "Try your own numbers": sliders for the cap rate, the interest rate and the
+ * down payment, re-running the same analyzeDeal math as the steps above. It
+ * only teaches; nothing here is saved or changes the deal's reported figures.
+ */
+function tryNumbers(deal, steps) {
+  const box = el('section', 'deal-try');
+  box.append(el('h4', 'deal-step-title', 'Try your own numbers'));
+  const lowCap = Math.max(1, Math.floor((steps.band?.low ?? steps.cap) - 2));
+  const highCap = Math.ceil((steps.band?.high ?? steps.cap) + 2);
+  const inputs = {
+    cap: { label: 'Cap rate', min: lowCap, max: highCap, step: 0.05, value: steps.cap, show: (v) => `${v.toFixed(2)}%` },
+    rate: { label: 'Interest rate', min: 3, max: 10, step: 0.05, value: steps.rate, show: (v) => `${v.toFixed(2)}%` },
+    down: { label: 'Down payment', min: 20, max: 80, step: 1, value: DEAL_LOAN.down, show: (v) => `${Math.round(v)}%` }
+  };
+  const sliders = el('div', 'deal-sliders');
+  for (const [key, spec] of Object.entries(inputs)) {
+    const row = el('label', 'deal-slider');
+    const head = el('span', 'deal-slider-head');
+    spec.out = el('b', '', spec.show(spec.value));
+    head.append(el('span', '', spec.label), spec.out);
+    spec.input = el('input');
+    Object.assign(spec.input, { type: 'range', min: String(spec.min), max: String(spec.max), step: String(spec.step), value: String(spec.value) });
+    spec.input.dataset.key = key;
+    row.append(head, spec.input);
+    sliders.append(row);
+  }
+  const outs = {};
+  const results = el('dl', 'deal-try-out');
+  for (const [key, label] of [
+    ['noi', 'Income (NOI)'],
+    ['debt', 'Loan payments a year'],
+    ['dscr', 'Coverage (DSCR)'],
+    ['coc', 'Year-one cash return']
+  ]) {
+    outs[key] = el('dd');
+    const pair = el('div');
+    pair.append(el('dt', '', label), outs[key]);
+    results.append(pair);
+  }
+  const meter = el('div', 'deal-try-meter');
+  const earn = el('span', 'earn');
+  const cost = el('span', 'cost');
+  meter.append(earn, cost);
+  const verdict = el('p', 'deal-try-verdict');
+  verdict.setAttribute('aria-live', 'polite');
+  const reset = el('button', 'deal-try-reset', 'Back to the estimate');
+  reset.type = 'button';
+
+  const draw = () => {
+    const v = Object.fromEntries(Object.entries(inputs).map(([k, s]) => [k, Number(s.input.value)]));
+    for (const s of Object.values(inputs)) s.out.textContent = s.show(Number(s.input.value));
+    const noi = (deal.price * v.cap) / 100;
+    const r = analyzeDeal({ price: deal.price, income: noi, vacancy: 0, expenses: 0, down: v.down, closing: DEAL_LOAN.closing, rate: v.rate, years: DEAL_LOAN.years });
+    const constant = r.loan > 0 ? (r.debtService / r.loan) * 100 : 0;
+    outs.noi.textContent = money(noi);
+    outs.debt.textContent = money(r.debtService);
+    outs.dscr.textContent = r.dscr == null ? '—' : `${r.dscr.toFixed(2)}×`;
+    outs.dscr.classList.toggle('low', r.dscr != null && r.dscr < 1.25);
+    outs.coc.textContent = r.cashOnCash == null ? '—' : `${r.cashOnCash.toFixed(1)}%`;
+    const top = Math.max(v.cap, constant, 1);
+    earn.style.setProperty('--w', String(v.cap / top));
+    cost.style.setProperty('--w', String(constant / top));
+    earn.textContent = `Earns ${v.cap.toFixed(2)}%`;
+    cost.textContent = `Debt costs ${constant.toFixed(2)}%`;
+    const lev = v.cap > constant + 0.1 ? 'positive' : v.cap < constant - 0.1 ? 'negative' : 'neutral';
+    box.dataset.leverage = lev;
+    verdict.textContent =
+      lev === 'positive'
+        ? 'Positive leverage: borrowing raises the return.'
+        : lev === 'negative'
+          ? 'Negative leverage: borrowing lowers the return today.'
+          : 'Neutral leverage: the return comes down to growth.';
+    reset.hidden = Object.values(inputs).every((s) => Number(s.input.value) === s.value);
+  };
+  sliders.addEventListener('input', draw);
+  reset.addEventListener('click', () => {
+    for (const s of Object.values(inputs)) s.input.value = String(s.value);
+    draw();
+  });
+  box.append(sliders, results, meter, verdict, reset, el('p', 'calc-note', `Same math as the steps above: a ${DEAL_LOAN.years}-year loan with ${DEAL_LOAN.closing}% closing costs, no vacancy or extra expenses.`));
+  draw();
+  return box;
 }
 
 function dealSourceNote(file) {
