@@ -14108,6 +14108,19 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 /* The light field replaces the contour rings on the Horizon hero. */
 #gate.hz-hero > canvas.topo { display: none; }
 #gate.hz-hero .hero-copy { min-width: 0; max-width: min(620px, 100%); }
+
+/* The Texas slab (hero-slab.js): over the contour field, under the copy, in the room the headline leaves.
+   It takes the pointer only where nothing sits on top of it. */
+#gate.hz-hero .gate-slab { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; touch-action: pan-y; cursor: grab; }
+#gate.hz-hero .gate-slab.over { cursor: pointer; }
+#gate.hz-hero .gate-slab.drag { cursor: grabbing; }
+#gate.hz-hero .gate-slab-cap {
+  position: absolute; right: max(24px, calc(50vw - 620px)); top: 84px; z-index: 0; max-width: 34ch; margin: 0; pointer-events: none;
+  text-align: right; font-size: 12.5px; line-height: 1.45; color: rgb(var(--hz) / 0.5);
+}
+@media (max-width: 760px) {
+  #gate.hz-hero .gate-slab-cap { display: none; }
+}
 #gate.hz-hero .lede { overflow-wrap: anywhere; }
 #gate.hz-hero .pill-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; }
 #gate.hz-hero h1 em { -webkit-text-fill-color: currentColor; background: none; }

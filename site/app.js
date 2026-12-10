@@ -39,6 +39,7 @@ import { stateBox } from './labels.js';
 import { countText, placeOf, startGateMap, startLanding, startTabSlider, texasMap } from './live.js';
 import { deadlineRing, glide, markKept, segmented, snapCards, startHighlight, startSwipe } from './jobs-fx.js';
 import { startTopoHero } from './topo-hero.js';
+import { startHeroSlab } from './hero-slab.js';
 import { pagePulse, startPageTopo } from './page-topo.js';
 import { startLandingWelcome } from './landing-welcome.js';
 
@@ -1170,6 +1171,7 @@ setInterval(() => {
 startTabSlider();
 startGateMap();
 startTopoHero();
+startHeroSlab();
 startPageTopo();
 startLandingWelcome();
 startLanding();
