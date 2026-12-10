@@ -14887,6 +14887,7 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
    --------------------------------------------------------------------------- */
 .devx-tools-box { position: absolute; z-index: 800; top: 72px; right: 16px; display: grid; justify-items: end; gap: 6px; }
 .devx-mapwrap.narrow .devx-tools-box { top: 56px; right: 10px; }
+.devx-mapwrap.panel-open:not(.narrow) .devx-tools-box { right: 412px; }
 .devx-tools {
   display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 6px;
   background: rgb(12 14 16 / 0.94);
@@ -14954,3 +14955,64 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
   .devx-terrain, .rc-mix i { transition: none; }
 }
 .devx-mapwrap.narrow .devx-tool.t-tour { display: none; }
+
+/* ---------------------------------------------------------------------------
+   Development map, 3D (devmap-skyline.js): blocks as tall as filed cost.
+   Sits inside the Leaflet container above its pins (700) and under the
+   toolbar (800); the map's own tools that move the flat map step aside.
+   --------------------------------------------------------------------------- */
+.devx-tools-sep { width: 1px; margin: 5px 3px; background: var(--line); flex: none; }
+.devx-tool.devx-view { min-width: 40px; justify-content: center; padding: 0 10px; font: 700 12px var(--ui); letter-spacing: 0.06em; }
+.devx-tool.devx-view[aria-busy='true'] { opacity: 0.6; cursor: progress; }
+.devx-sky-on .devx-tool:not(.devx-view), .devx-sky-on .devx-tools-sep, .devx-sky-on .leaflet-control-zoom { display: none; }
+
+.devx-sky { position: absolute; inset: 0; z-index: 750; background: #050607; animation: devx-sky-in 0.45s cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes devx-sky-in { from { opacity: 0; } }
+.devx-sky .devx-sky-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.devx-sky .maplibregl-canvas { outline: none; }
+
+.devx-sky-key {
+  position: absolute; z-index: 2; left: 16px; bottom: 208px; width: 284px; display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: end;
+  padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgb(12 14 16 / 0.94); color: rgb(240 240 250); font: 500 12px/1.45 var(--ui);
+}
+.devx-mapwrap:not(.narrow) .devx-sky-key { left: calc(var(--devx-side-w, 380px) + 32px); }
+.devx-mapwrap:not(.narrow) .devx-side.folded ~ .dev-map .devx-sky-key { left: 16px; }
+.sk-ruler { display: flex; align-items: flex-end; gap: 8px; }
+.sk-ruler span { display: grid; justify-items: center; gap: 5px; font: 500 10.5px var(--mono, ui-monospace, monospace); color: rgb(240 240 250 / 0.6); }
+.sk-ruler i { display: block; width: 14px; min-height: 3px; border-radius: 2px 2px 0 0; background: linear-gradient(#e6e6f0, #6f6f7a); }
+.sk-words { display: grid; gap: 4px; }
+.sk-words span { color: rgb(240 240 250 / 0.68); }
+.sk-words .sk-more { color: rgb(240 240 250 / 0.5); font-size: 11.5px; }
+
+.devx-sky-north {
+  position: absolute; z-index: 2; right: 16px; bottom: 208px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%; background: rgb(12 14 16 / 0.94); color: rgb(240 240 250); cursor: pointer;
+}
+.devx-sky-north svg { width: 24px; height: 24px; }
+.devx-sky-north:hover { border-color: rgb(240 240 250 / 0.4); }
+.devx-mapwrap.panel-open:not(.narrow) .devx-sky-north { right: 412px; }
+.devx-sky-hint {
+  position: absolute; z-index: 2; left: 50%; top: 128px; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 6px;
+  background: rgb(12 14 16 / 0.9); color: rgb(240 240 250 / 0.8); font: 500 12px var(--ui); white-space: nowrap; pointer-events: none; transition: opacity 0.5s;
+}
+.devx-sky-hint.gone { opacity: 0; }
+.devx-sky-tip {
+  position: absolute; z-index: 3; min-width: 190px; max-width: 280px; padding: 10px 12px; display: grid; gap: 2px; pointer-events: none;
+  transform: translate(-50%, calc(-100% - 16px)); border: 1px solid var(--line); border-radius: 8px; background: rgb(12 14 16 / 0.96);
+  color: rgb(240 240 250); font: 500 12.5px var(--ui); box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+.devx-sky-tip[hidden] { display: none; }
+.devx-sky-tip b { font-size: 14px; }
+.devx-sky-tip span { color: rgb(240 240 250 / 0.65); }
+.devx-sky-tip .sk-tip-cat { font: 700 10px var(--ui); letter-spacing: 0.14em; text-transform: uppercase; }
+.devx-sky-tip .sk-tip-cost { color: rgb(240 240 250); font: 700 15px var(--ui); font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+.devx-mapwrap.narrow .devx-sky-key { left: 10px; right: 10px; top: 104px; bottom: auto; width: auto; grid-template-columns: 1fr; padding: 10px 12px; }
+.devx-mapwrap.narrow .devx-sky-key .sk-ruler, .devx-mapwrap.narrow .devx-sky-key .sk-words span { display: none; }
+.devx-mapwrap.narrow .devx-sky-north { right: 10px; bottom: auto; top: 156px; }
+.devx-mapwrap.narrow .devx-sky-hint { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .devx-sky { animation: none; }
+  .devx-sky-hint { transition: none; }
+}

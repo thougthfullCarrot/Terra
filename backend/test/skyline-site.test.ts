@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { blockFeatures, blockHeight, blockSide, densestSpot, footprint, isReviewed, MAX_SIDE, MIN_SIDE, placeBlocks, SCALE_STOPS } from '../../site/skyline.js';
+
+type Block = { project: { id: string }; lat: number; lng: number; side: number; moved: number };
+const M_PER_DEG_LAT = 110540;
+const meters = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const kx = 111320 * Math.cos((a.lat * Math.PI) / 180);
+  return Math.hypot((a.lng - b.lng) * kx, (a.lat - b.lat) * M_PER_DEG_LAT);
+};
+const project = (id: string, over: Record<string, unknown> = {}) => ({ id, name: id, cost: 5e6, squareFeet: 20000, lat: 29.76, lng: -95.37, status: 'Registered', ...over });
+
+describe('the 3D view: what a block means', () => {
+  it('makes height grow with the square root of filed cost', () => {
+    expect(blockHeight(1e6)).toBeCloseTo(18);
+    expect(blockHeight(1e8)).toBeCloseTo(180);
+    expect(blockHeight(4e8) / blockHeight(1e8)).toBeCloseTo(2);
+    expect(blockHeight(0)).toBe(0);
+    expect(blockHeight(-5)).toBe(0);
+    expect(SCALE_STOPS.map((s: [number, string, number]) => s[1])).toEqual(['$10M', '$100M', '$1B']);
+  });
+
+  it('sizes footprints from square footage within bounds, guessing from cost when none is listed', () => {
+    expect(blockSide(1)).toBe(MIN_SIDE);
+    expect(blockSide(5e7)).toBe(MAX_SIDE);
+    expect(blockSide(100000)).toBeGreaterThan(blockSide(20000));
+    expect(blockSide(0, 3e7)).toBeCloseTo(blockSide(100000));
+    expect(blockSide(0, 0)).toBe(MIN_SIDE);
+  });
+
+  it('draws filings solid once their plans are reviewed, faint before', () => {
+    expect(isReviewed({ status: 'Plans reviewed' })).toBe(true);
+    expect(isReviewed({ status: 'Inspection under way' })).toBe(true);
+    expect(isReviewed({ status: 'Closed' })).toBe(true);
+    expect(isReviewed({ status: 'Registered' })).toBe(false);
+    expect(isReviewed({ status: 'Plan review pending' })).toBe(false);
+    expect(isReviewed({ status: 'Unknown status' })).toBe(false);
+    expect(isReviewed({ source: 'city', status: 'Issued' })).toBe(true);
+  });
+});
+
+describe('the 3D view: placing blocks', () => {
+  it('leaves out projects without a verified spot', () => {
+    const blocks = placeBlocks([project('a'), project('b', { approximate: true }), project('c', { lat: null })]);
+    expect(blocks.map((b: Block) => b.project.id)).toEqual(['a']);
+  });
+
+  it('keeps every block clear of every other, the biggest at its exact spot', () => {
+    // Twelve filings at one geocoded point, as an office park's buildings often are.
+    const crowd = Array.from({ length: 12 }, (_, i) => project(`p${i}`, { cost: (i + 1) * 1e7, squareFeet: 50000 + i * 30000 }));
+    const blocks = placeBlocks(crowd);
+    expect(blocks).toHaveLength(12);
+    const biggest = blocks.find((b: Block) => b.project.id === 'p11')!;
+    expect(biggest.moved).toBe(0);
+    for (let i = 0; i < blocks.length; i++)
+      for (let j = 0; j < i; j++) {
+        const [p, q] = [blocks[i]!, blocks[j]!];
+        expect(meters(p, q)).toBeGreaterThanOrEqual((p.side + q.side) * 0.71);
+      }
+    // Nudged, not scattered: all within a few hundred meters of the filed spot.
+    for (const b of blocks) expect(b.moved).toBeLessThan(800);
+  });
+
+  it('places the same projects the same way whatever order they come in', () => {
+    const list = Array.from({ length: 8 }, (_, i) => project(`q${i}`, { cost: 2e6 + i * 1e6, lat: 29.76 + i * 1e-4 }));
+    const a = placeBlocks(list).map((b: Block) => [b.project.id, b.lat.toFixed(6), b.lng.toFixed(6)]);
+    const b = placeBlocks([...list].reverse()).map((b: Block) => [b.project.id, b.lat.toFixed(6), b.lng.toFixed(6)]);
+    expect(b).toEqual(a);
+  });
+
+  it('builds a closed square footprint of the block side', () => {
+    const b = placeBlocks([project('a', { squareFeet: 100000 })])[0]!;
+    const ring = footprint(b);
+    expect(ring).toHaveLength(5);
+    expect(ring[0]).toEqual(ring[4]);
+    const [a0, a1] = [ring[0]!, ring[1]!];
+    const width = meters({ lat: a0[1], lng: a0[0] }, { lat: a1[1], lng: a1[0] });
+    expect(width).toBeCloseTo(b.side, 0);
+  });
+
+  it('turns only the shown projects into map features', () => {
+    const list = [project('a', { status: 'Plans reviewed' }), project('b', { lat: 29.8 })];
+    const blocks = placeBlocks(list);
+    const fc = blockFeatures(blocks, new Set([list[0]!]), () => '#123456');
+    expect(fc.features).toHaveLength(1);
+    expect(fc.features[0]!.properties).toMatchObject({ color: '#123456', solid: 1 });
+    expect(fc.features[0]!.properties.h).toBeCloseTo(blockHeight(5e6), 1);
+    expect(blockFeatures(blocks, null, () => '#000').features).toHaveLength(2);
+  });
+
+  it('opens on the cluster with the most filed cost', () => {
+    const town = Array.from({ length: 5 }, (_, i) => project(`t${i}`, { cost: 1e8, lat: 29.76 + i * 0.002 }));
+    const far = [project('f', { cost: 2e8, lat: 30.2, lng: -95.9 })];
+    const spot = densestSpot(placeBlocks([...town, ...far]))!;
+    expect(spot.lat).toBeGreaterThan(29.75);
+    expect(spot.lat).toBeLessThan(29.78);
+    expect(densestSpot([])).toBeNull();
+  });
+});
