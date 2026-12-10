@@ -14375,3 +14375,219 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 @media (max-width: 760px) {
   #gate.hz-hero .pill-form { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------------------------------------------------------------------------
+   Fluid pages (page-topo.js): a faint contour map behind the signed-in pages.
+   It never takes a click and sits under every card.
+   --------------------------------------------------------------------------- */
+.page-topo {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
+}
+.page-topo[hidden] { display: none; }
+@media print { .page-topo { display: none; } }
+
+/* ---------------------------------------------------------------------------
+   Jobs, fluid (jobs-fx.js): a rail of filters on wide screens, a highlight
+   that slides to the posting beside the list, swipe to save or hide, the sort
+   as a sliding pill, deadline rings and a map of where the roles are.
+   --------------------------------------------------------------------------- */
+.jobs-rail,
+.jobs-main { display: contents; }
+.jobs-map,
+#controls .sector-group { display: none; }
+
+@media (min-width: 1280px) {
+  #jobs-view {
+    display: grid;
+    grid-template-columns: 272px minmax(0, 1fr);
+    column-gap: 36px;
+    align-items: start;
+  }
+  #jobs-view[hidden] { display: none; }
+  .jobs-rail {
+    display: block;
+    position: sticky;
+    top: 84px;
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 0 10px 24px 0;
+    margin-right: -10px;
+  }
+  .jobs-main { display: block; min-width: 0; }
+  #main:has(> #jobs-view:not([hidden])), #main:has(#jobs-view:not([hidden])) { max-width: 1680px; padding-left: 32px; padding-right: 32px; }
+  .jobs-main .split > .panel-sheet[open]:not(:modal) { flex: 0 0 clamp(380px, 32vw, 520px); }
+  .jobs-rail #kind-chips { flex-wrap: wrap; border-radius: 12px; }
+  .jobs-map .tx-map { overflow: visible; }
+
+  .jobs-rail .page-head { display: block; margin: 0 0 14px; padding: 0; border: 0; }
+  .jobs-rail .page-title {
+    font-family: 'Archivo', 'Arial Narrow', sans-serif;
+    font-stretch: 125%;
+    font-weight: 800;
+    font-size: 44px;
+    line-height: 0.92;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    margin: 0 0 12px;
+  }
+  .jobs-rail .page-count { display: block; color: var(--muted); }
+  .jobs-rail .meta { margin: 0; }
+  .jobs-rail .stats { display: none; }
+
+  .jobs-rail .today { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 0 0 6px; }
+  .jobs-rail #today .today-stat,
+  .jobs-rail #today .today-stat.card {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    align-items: baseline;
+    min-height: 0;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    transition: background 0.2s;
+  }
+  .jobs-rail #today .today-stat:hover { background: var(--sunk); }
+  .jobs-rail #today .today-stat b { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .jobs-map { display: block; margin: 4px 0 10px; padding-right: 30px; }
+  .jobs-map[hidden] { display: none; }
+  .jobs-map .tx-map { width: 100%; height: auto; display: block; }
+
+  .jobs-rail #controls { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 16px; padding: 14px 0 0; border-top: 1px solid var(--line2); }
+  .jobs-rail .chip-group { display: grid; gap: 8px; }
+  .jobs-rail .chip-row { flex-wrap: wrap; }
+  .jobs-rail #controls > * { flex: none; width: 100%; margin: 0; }
+  .jobs-rail #controls .filters { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .jobs-rail #controls .filters label { width: 100%; height: auto; }
+  .jobs-rail .filters select { width: 100%; }
+  .jobs-rail #controls .filters .sector-select,
+  .jobs-rail #controls .filters label:has(#sort) { display: none; }
+  .jobs-rail #controls .sector-group { display: grid; }
+
+  .jobs-main .summary { position: sticky; top: 64px; z-index: 3; margin: 0; padding: 12px 0; background: color-mix(in oklch, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+}
+
+/* Sectors as a list: a colored dot, the name, the count and a share bar that grows with it. */
+.sector-list { display: grid; gap: 2px; }
+.sector-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.sector-row:hover { background: var(--sunk); color: var(--ink); }
+.sector-row.on { color: var(--ink); background: color-mix(in oklch, var(--tone) 14%, transparent); }
+.sector-row.empty { opacity: 0.45; }
+.sector-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 3px color-mix(in oklch, var(--tone) 18%, transparent); }
+.sector-count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+.sector-bar {
+  position: absolute;
+  left: 26px;
+  right: 8px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tone);
+  opacity: 0.55;
+  transform: scaleX(var(--share, 0));
+  transform-origin: left;
+  transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* The sort as a row of buttons with one pill that slides under the choice. */
+.seg {
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.seg button {
+  position: relative;
+  z-index: 1;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.25s;
+}
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed='true'] { color: var(--on-accent); }
+.seg-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 7px;
+  background: var(--accent);
+  transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), width 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.sort-seg:empty { display: none; }
+@media (max-width: 1279px) { .sort-seg { display: none; } }
+
+/* One highlight that slides to the posting shown beside the list. */
+#list { position: relative; }
+.sel-glide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--ink), inset 3px 0 0 var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), height 0.5s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.25s;
+}
+.sel-glide.on { opacity: 1; }
+#list:has(.sel-glide.on) > .card.selected { border-color: transparent; box-shadow: none; outline: 0; }
+
+/* Swipe: the card follows the finger; a tint says what letting go will do. */
+#list > .card.swiping { transition: none; cursor: grabbing; user-select: none; z-index: 3; }
+#list > .card.swipe-r { box-shadow: -40px 0 40px -30px #4f9a7e inset; }
+#list > .card.swipe-l { box-shadow: 40px 0 40px -30px #d27a52 inset; }
+#list > .card.swipe-r.armed { background: color-mix(in oklch, #4f9a7e 16%, var(--surface)); }
+#list > .card.swipe-l.armed { background: color-mix(in oklch, #d27a52 16%, var(--surface)); }
+#list > .card { touch-action: pan-y; }
+
+/* Deadline rings: full a month out, emptying toward the day; the stroke sweeps in. */
+.dl-ring { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; transform: rotate(-90deg); }
+.dl-track, .dl-arc { fill: none; stroke-width: 5; }
+.dl-track { stroke: var(--line); }
+.dl-arc { stroke: currentColor; stroke-linecap: round; stroke-dasharray: var(--left) 100; animation: dl-sweep 0.9s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.dl-ring.soon .dl-arc { stroke: #e0a458; }
+@keyframes dl-sweep { from { stroke-dasharray: 0 100; } }
+
+#hidden-toggle { font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-pill, .sel-glide, .sector-bar { transition: none; }
+  .dl-arc { animation: none; }
+}

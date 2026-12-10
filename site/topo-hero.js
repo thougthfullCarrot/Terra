@@ -11,7 +11,7 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Classic 2D gradient noise on a seeded permutation, so the map is the same
 // shape for every visitor.
-function makeNoise(seed) {
+export function makeNoise(seed) {
   const perm = new Uint8Array(512);
   const base = Array.from({ length: 256 }, (_, i) => i);
   let s = seed;
@@ -44,7 +44,7 @@ function makeNoise(seed) {
 
 // Marching squares: for each cell's corner pattern, which edges a contour
 // line joins (0 top, 1 right, 2 bottom, 3 left), two edges per segment.
-const SEGMENTS = [[], [3, 2], [2, 1], [3, 1], [0, 1], [3, 0, 2, 1], [0, 2], [3, 0], [3, 0], [0, 2], [0, 1, 3, 2], [0, 1], [3, 1], [2, 1], [3, 2], []];
+export const SEGMENTS = [[], [3, 2], [2, 1], [3, 1], [0, 1], [3, 0, 2, 1], [0, 2], [3, 0], [3, 0], [0, 2], [0, 1, 3, 2], [0, 1], [3, 1], [2, 1], [3, 2], []];
 const GAP = 0.07;
 const LEVELS = 11;
 const INK = '240,240,250';
