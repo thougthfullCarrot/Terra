@@ -14123,6 +14123,12 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
    uppercase headings, hairline rules instead of rounded cards, square
    tabs with a solid off-white pick. Copy and behaviour are unchanged. ---- */
 #gate.hz-hero h1 { font-size: clamp(44px, 5vw, 88px); }
+/* Phone: the longest headline word ("DEVELOPMENT") must fit a 320px screen,
+   so the size follows the viewport width instead of a 44px floor. */
+@media (max-width: 760px) {
+  #gate.hz-hero h1 { font-size: clamp(26px, 9vw, 56px); }
+  #gate.hz-hero .hero-copy { grid-template-columns: minmax(0, 1fr); }
+}
 #welcome { --hz: 240 240 250; }
 #welcome .welcome-block { border-top: 1px solid rgb(var(--hz) / 0.12); padding-top: clamp(40px, 6vw, 72px); }
 #welcome .eyebrow { color: rgb(var(--hz) / 0.55); letter-spacing: 0.22em; font-size: 12px; }
