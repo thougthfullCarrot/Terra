@@ -716,11 +716,21 @@
             <div class="chip-row" id="e-cities" role="group" aria-label="City"></div>
           </div>
         </form>
-        <div class="summary"><p id="e-count" aria-live="polite"></p></div>
+        <div class="date-strip" id="e-strip" role="group" aria-label="Next four weeks" hidden></div>
+        <div class="summary">
+          <p id="e-count" aria-live="polite"></p>
+          <div class="summary-actions events-actions">
+            <button type="button" class="chip e-days" id="e-days" hidden></button>
+            <button type="button" class="next-up" id="e-next" hidden></button>
+            <button type="button" class="chip e-going" id="e-going" aria-pressed="false">Going <b id="e-going-n">0</b></button>
+          </div>
+        </div>
         <div class="events-layout">
           <section id="e-list" class="list news-list" aria-label="Events"></section>
           <aside class="events-side" id="e-side" hidden>
             <section class="card cal" id="e-cal" aria-label="Event calendar"></section>
+            <section class="card e-where" id="e-map" aria-label="Events by city" hidden></section>
+            <section class="card e-week" id="e-week" aria-label="This week" hidden></section>
           </aside>
         </div>
         <div id="e-sources" class="market-sources"></div>
