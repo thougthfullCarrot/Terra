@@ -29,6 +29,7 @@ import { stateBox } from './labels.js';
 import { publishedReports, reportPopup, reportsSection } from './devreports-view.js';
 import { matchSmaller } from './devreports.js';
 import { categoryBadge, categoryClass, glyphSvg } from './devicons.js';
+import { mapTools } from './devmap-tools.js';
 
 export const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
@@ -1221,6 +1222,7 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
   map.on('unload', () => observer.disconnect());
 
   let last = null;
+  let tools = null;
   const api = {
     /** Smaller pins to show: a set of filing ids, or null for none. */
     showSmall(ids) {
@@ -1252,6 +1254,7 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
       node.dataset.pins = String(shown.length);
       if (keepView && fitted) draw();
       else fit();
+      tools?.refresh();
     },
     /** A ring that spreads once where each project sits, in its category color (the time-lapse's new filings). */
     blip(list) {
@@ -1309,6 +1312,7 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
       else map.flyTo(target, zoom, { duration: 0.6 });
     }
   };
+  tools = mapTools(L, map, { shown: () => shown, where, catOf, catKey: projectCategory, onPick, money });
   return api;
 }
 
