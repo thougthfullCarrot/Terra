@@ -14889,7 +14889,7 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 .devx-mapwrap.narrow .devx-tools-box { top: 56px; right: 10px; }
 .devx-tools {
   display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 6px;
-  background: rgb(12 14 16 / 0.88); backdrop-filter: blur(6px);
+  background: rgb(12 14 16 / 0.94);
 }
 .devx-tool {
   display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px; border: 0; border-radius: 4px;
@@ -14911,8 +14911,8 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 .devx-radius { color: rgb(240 240 250); stroke-dasharray: 6 5; }
 
 .devx-radcard, .devx-tourcard {
-  position: absolute; z-index: 800; color: rgb(240 240 250); background: rgb(12 14 16 / 0.92); border: 1px solid var(--line);
-  border-radius: 10px; backdrop-filter: blur(8px); box-shadow: 0 12px 32px rgb(0 0 0 / 0.4); font-family: var(--ui);
+  position: absolute; z-index: 800; color: rgb(240 240 250); background: rgb(12 14 16 / 0.96); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.4); font-family: var(--ui);
 }
 .devx-radcard { left: 0; top: 0; width: 240px; padding: 14px; display: grid; gap: 6px; }
 .rc-head, .tc-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(240 240 250 / 0.6); }
