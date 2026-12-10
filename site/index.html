@@ -659,6 +659,8 @@
 
       <!-- Commercial real estate headlines by city: news-view.js draws them from news.json. -->
       <section id="news-view" hidden aria-labelledby="news-title">
+        <!-- Wide screens: title, sections, filters, a map of stories per city and a 30-day histogram in a rail on the left. -->
+        <div class="news-rail">
         <h1 id="news-title" class="page-title section-head">News</h1>
         <form class="controls" id="news-controls" onsubmit="return false">
           <nav class="market-tools" aria-label="News sections">
@@ -682,13 +684,27 @@
             </label>
           </div>
         </form>
-        <div class="summary" id="n-summary"><p id="n-count" aria-live="polite"></p></div>
+        <!-- Stories per city (a dot filters to its city) and per day for 30 days (drag across days to narrow the list). news-view.js. -->
+        <div class="news-map" id="n-map" hidden></div>
+        <div class="news-hist" id="n-hist" hidden></div>
+        </div>
+        <div class="news-main">
+        <div class="summary" id="n-summary"><p id="n-count" aria-live="polite"></p>
+          <div class="summary-actions">
+            <button type="button" id="n-window" class="link" hidden></button>
+            <button type="button" id="n-saved" class="toggle" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>
+              <span>Saved</span> <span class="toggle-count" id="n-saved-count">0</span>
+            </button>
+          </div>
+        </div>
         <section id="n-list" class="list news-list" aria-label="Headlines"></section>
         <div id="n-sources" class="market-sources"></div>
         <!-- Deal of the week (deal-view.js): one Texas sale from the news, walked through step by step. -->
         <div class="summary" id="n-deal-blurb" hidden><p class="market-blurb">One real Texas sale from this week's news, walked through step by step: the price, the income it implies, the loan and whether the debt helps the buyer. Reported facts come first; the estimates under them are for learning.</p></div>
         <div id="n-deal" class="deal-section" hidden></div>
         <div id="n-deal-sources" class="market-sources" hidden></div>
+        </div>
       </section>
 
       <!-- Real estate networking events by city: events-view.js draws them from events.json. -->
