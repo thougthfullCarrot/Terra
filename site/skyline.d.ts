@@ -9,6 +9,8 @@ export interface SkylineProject {
   approximate?: boolean;
   status?: string;
   source?: string;
+  start?: string | null;
+  end?: string | null;
   [key: string]: unknown;
 }
 
@@ -33,20 +35,30 @@ export const SCALE_STOPS: Array<[number, string, number]>;
 
 export function blockHeight(cost: number | null | undefined): number;
 export function blockSide(squareFeet: number | null | undefined, cost?: number | null): number;
+export const STAGES: [string, string, string][];
+export function stageOf(project: SkylineProject | null | undefined, now?: number): { stage: 0 | 1 | 2 | 3; built: number };
 export function isReviewed(project: SkylineProject | null | undefined): boolean;
 export function placeBlocks<P extends SkylineProject>(projects: P[]): Block<P>[];
 export function footprint(block: Pick<Block, 'lat' | 'lng' | 'side'>): Array<[number, number]>;
+export const WIDEN_MAX: number;
+export function frameZoom(blocks: Block[], spot: { lat: number; lng: number }, shortSide: number): number;
+export function widenAt(zoom: number): number;
 export function blockFeatures<P extends SkylineProject>(
   blocks: Block<P>[],
   ids: Set<P> | null,
-  colorOf: (project: P) => string
+  colorOf: (project: P) => string,
+  widen?: number,
+  now?: number
 ): {
   type: 'FeatureCollection';
   features: Array<{
     type: 'Feature';
     id: number;
-    properties: { i: number; h: number; color: string; solid: 0 | 1 };
+    properties: { i: number; h: number; color: string; solid: 0 | 1; stage: 0 | 1 | 2 | 3; built: number };
     geometry: { type: 'Polygon'; coordinates: Array<Array<[number, number]>> };
   }>;
 };
 export function densestSpot(blocks: Block[], cell?: number): { lat: number; lng: number } | null;
+export const RISE_MS: number;
+export function riseAt(k: number): number;
+export function newlyShown<P extends SkylineProject>(blocks: Block<P>[], prev: Set<P> | null, next: Set<P> | null): number[];

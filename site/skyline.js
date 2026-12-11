@@ -4,7 +4,7 @@
 // Each located project becomes a square block where it was filed:
 //   height    the filed cost, on a square-root scale (a $1B tower stays readable next to a $5M clinic)
 //   footprint the filed square footage, scaled down (a floor area, not the lot)
-//   solid     plans reviewed or further along; registered filings are drawn faint
+//   stage     how far along it is (stageOf): filed, permitted, under construction, complete
 // Height is cost, never the building's real height: TABS filings don't list floors.
 
 /** Meters of block height per √($1M) of filed cost: $1M → 18 m, $100M → 180 m, $1B → 569 m. */
@@ -32,6 +32,40 @@ const DONE_REVIEW = /plans reviewed|inspection|closed/i;
 export function isReviewed(project) {
   if (project?.source === 'city') return true; // an issued city permit is past review
   return DONE_REVIEW.test(String(project?.status ?? ''));
+}
+
+/** The four stages a block is drawn in, earliest first: [key, label, what it looks like]. */
+export const STAGES = [
+  ['filed', 'Filed', 'Faint, outlined on the ground'],
+  ['permitted', 'Permitted', 'Glass, see-through'],
+  ['building', 'Under construction', 'Fills from the ground'],
+  ['complete', 'Complete', 'Solid']
+];
+const FINISHED = /inspection complete|closed|final|certificate|complet/i;
+const BUILDING = /inspection under way|inspection scheduled|construction|inspection/i;
+const PERMITTED = /plans reviewed|issued|approved|permit/i;
+const day = (text) => (/^\d{4}-\d{2}/.test(text ?? '') ? Date.parse(text) : NaN);
+
+/**
+ * How far along a project is, and for one under construction how much of it is
+ * built (0.15 to 0.9): from its status words, and, for a state (TABS) filing,
+ * its estimated start and finish dates. A city permit's date is the day it was
+ * issued, not a start of work, so city permits go by their status alone.
+ * Returns { stage: 0 filed | 1 permitted | 2 under construction | 3 complete, built }.
+ */
+export function stageOf(project, now = Date.now()) {
+  const status = String(project?.status ?? '');
+  const city = project?.source === 'city';
+  const start = city ? NaN : day(project?.start);
+  const end = city ? NaN : day(project?.end);
+  if (FINISHED.test(status) || end < now) return { stage: 3, built: 1 };
+  const started = BUILDING.test(status) || (start <= now && isReviewed(project));
+  if (started) {
+    const share = start < end ? (now - start) / (end - start) : 0.5;
+    return { stage: 2, built: Math.max(0.15, Math.min(0.9, share)) };
+  }
+  if (city || PERMITTED.test(status)) return { stage: 1, built: 1 };
+  return { stage: 0, built: 1 };
 }
 
 /** The scale's labeled stops, for the legend: [dollars, label, meters]. */
@@ -112,21 +146,56 @@ export function footprint(block) {
 
 /**
  * GeoJSON for the blocks of the projects in `ids` (a Set), each feature's id
- * its index in `blocks`, with the height, category color and solid flag the
- * map's layers read.
+ * its index in `blocks`, with the height, category color, solid flag, stage
+ * and built share (stageOf) the map's layers read.
  */
-export function blockFeatures(blocks, ids, colorOf) {
+export function blockFeatures(blocks, ids, colorOf, widen = 1, now = Date.now()) {
   const features = [];
   blocks.forEach((b, i) => {
     if (ids && !ids.has(b.project)) return;
+    const { stage, built } = stageOf(b.project, now);
     features.push({
       type: 'Feature',
       id: i,
-      properties: { i, h: Math.round(b.height * 10) / 10, color: colorOf(b.project), solid: isReviewed(b.project) ? 1 : 0 },
-      geometry: { type: 'Polygon', coordinates: [footprint(b)] }
+      properties: { i, h: Math.round(b.height * 10) / 10, color: colorOf(b.project), solid: isReviewed(b.project) ? 1 : 0, stage, built: Math.round(built * 100) / 100 },
+      geometry: { type: 'Polygon', coordinates: [footprint(widen === 1 ? b : { lat: b.lat, lng: b.lng, side: b.side * widen })] }
     });
   });
   return { type: 'FeatureCollection', features };
+}
+
+/**
+ * How much wider than its filed footprint a block is drawn at a map zoom: a
+ * true 30-meter footprint is a speck across a whole city, so blocks broaden
+ * as the camera pulls back, up to WIDEN_MAX, and are true size from zoom 14.5
+ * in. Stepped by half a zoom level, so the map redraws its blocks only now and then.
+ */
+export const WIDEN_MAX = 2.5;
+export function widenAt(zoom) {
+  const z = Math.round(zoom * 2) / 2;
+  return Math.max(1, Math.min(WIDEN_MAX, Math.pow(2, (14.5 - z) * 0.6)));
+}
+
+/**
+ * The zoom that frames the blocks around `spot`: the 16 costliest within 8 km,
+ * so their spread (to the 60th-percentile distance) fills about 40% of the
+ * map's shorter side. Between zoom 12 and 14.5 (MapLibre's 512-pixel zoom),
+ * so a sparse metro still opens close enough to read, and a dense one wide
+ * enough to show its skyline.
+ */
+export function frameZoom(blocks, spot, shortSide) {
+  const kx = mPerDegLng(spot.lat);
+  const near = blocks
+    .map((b) => ({ b, d: Math.hypot((b.lng - spot.lng) * kx, (b.lat - spot.lat) * M_PER_DEG_LAT) }))
+    .filter((x) => x.d < 8000)
+    .sort((a, b) => (b.b.project.cost || 0) - (a.b.project.cost || 0))
+    .slice(0, 16)
+    .map((x) => x.d)
+    .sort((a, b) => a - b);
+  const reach = Math.max(600, near.length ? near[Math.floor((near.length - 1) * 0.6)] : 1500);
+  const metersPerPixel = reach / (Math.max(200, shortSide) * 0.4);
+  const zoom = Math.log2((40075016 * Math.cos((spot.lat * Math.PI) / 180)) / (512 * metersPerPixel));
+  return Math.max(12, Math.min(14.5, zoom));
 }
 
 /**
@@ -153,3 +222,32 @@ export function densestSpot(blocks, cell = 2500) {
   return best.cost > 0 ? { lat: best.lat / best.cost, lng: best.lng / best.cost } : { lat: blocks[0].lat, lng: blocks[0].lng };
 }
 
+
+/** How long a block takes to rise out of the ground in the time-lapse, in milliseconds. */
+export const RISE_MS = 760;
+
+/**
+ * A rising block's height as a share of its full height, `k` from 0 (just
+ * filed) to 1 (done): fast out of the ground, a small overshoot, then settled.
+ */
+export function riseAt(k) {
+  if (!(k > 0)) return 0;
+  if (k >= 1) return 1;
+  const c1 = 1.25;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+}
+
+/**
+ * The block indexes that stand in `next` but did not in `prev` (each a Set of
+ * projects, null meaning every project), biggest filed cost first: the
+ * time-lapse's newly filed blocks, which rise instead of appearing.
+ */
+export function newlyShown(blocks, prev, next) {
+  if (!prev) return [];
+  const out = [];
+  blocks.forEach((b, i) => {
+    if ((!next || next.has(b.project)) && !prev.has(b.project)) out.push(i);
+  });
+  return out.sort((a, b) => (blocks[b].project.cost ?? 0) - (blocks[a].project.cost ?? 0) || a - b);
+}

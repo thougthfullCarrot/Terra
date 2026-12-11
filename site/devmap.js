@@ -34,6 +34,9 @@ import { canUse3d, openSkyline } from './devmap-skyline.js';
 
 /** sessionStorage: the Development map's last view, '2d' or '3d'. */
 const VIEW_KEY = 'terra-devmap-view';
+/** Time-lapse months: one every 280 ms on the flat map; in 3D slower, so each block's rise reads. */
+const LAPSE_MS = 280;
+const LAPSE_MS_3D = 620;
 export const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
 
@@ -491,7 +494,8 @@ export function developmentMap({ data, cities, city, bids, onCity, back = null }
     pills.badge(active, hiringOnly);
     mapNode.dataset.matches = String(shown.length);
     // During the time-lapse the view holds still while filings fill it in.
-    map?.show(ids, { keepView: Boolean(until) });
+    // In 3D the time-lapse's new filings rise out of the ground.
+    map?.show(ids, { keepView: Boolean(until), rise: Boolean(lapseTimer) });
     if (selected && !ids.has(selected)) close();
     else if (selected) step(0);
   }
@@ -511,21 +515,25 @@ export function developmentMap({ data, cities, city, bids, onCity, back = null }
     lapseChip.classList.add('on');
     const tick = () => {
       // Another city's map replaced this one.
-      if (!box.isConnected) return clearInterval(lapseTimer);
+      if (!box.isConnected) return clearTimeout(lapseTimer);
       if (i >= lapseMonths.length) return stopLapse({ clear: true, done: true });
       until = lapseMonths[i++];
       apply();
       const landed = order.filter((p) => filedMonth(p) === until);
       lapseChip.replaceChildren(el('b', '', monthLabel(until, true)), ` · ${order.length.toLocaleString('en-US')} filed so far`);
       map?.blip([...landed].sort((a, b) => (b.cost ?? 0) - (a.cost ?? 0)).slice(0, 6));
+      // In 3D a month lasts longer, so each block's rise reads before the next month lands.
+      lapseTimer = setTimeout(tick, map?.inSky() ? LAPSE_MS_3D : LAPSE_MS);
     };
-    lapseTimer = setInterval(tick, 280);
+    lapseTimer = -1;
+    map?.play(true);
     tick();
   }
 
   function stopLapse({ clear = false, done = false, redraw = true } = {}) {
-    clearInterval(lapseTimer);
+    clearTimeout(lapseTimer);
     lapseTimer = 0;
+    map?.play(false);
     if (clear) until = '';
     if (redraw) apply();
     if (done) lapseChip.replaceChildren(el('b', '', 'All months'), ` · ${order.length.toLocaleString('en-US')} filed`);
@@ -1231,6 +1239,8 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
   let skyBusy = false;
   let wantSky = false;
   let enterSky = null;
+  /** Whether the time-lapse is playing, for a 3D view that opens mid-play. */
+  let lapsing = false;
   const api = {
     /** Smaller pins to show: a set of filing ids, or null for none. */
     showSmall(ids) {
@@ -1250,7 +1260,7 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
       map.once('moveend', () => marker.openPopup());
       return true;
     },
-    show(ids, { keepView = false } = {}) {
+    show(ids, { keepView = false, rise = false } = {}) {
       // A debounced search or filter from a card that has since been replaced
       // (the city changed) must not move the removed map.
       if (map !== liveMap) return;
@@ -1263,15 +1273,25 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
       if (keepView && fitted) draw();
       else fit();
       tools?.refresh();
-      sky?.show(new Set(shown));
+      sky?.show(new Set(shown), { rise });
       if (wantSky) {
         wantSky = false;
         enterSky?.();
       }
     },
+    /** Whether the 3D view is showing. */
+    inSky() {
+      return Boolean(sky);
+    },
+    /** The time-lapse started or stopped (in 3D the camera turns slowly while it plays). */
+    play(on) {
+      lapsing = Boolean(on);
+      sky?.play(lapsing);
+    },
     /** A ring that spreads once where each project sits, in its category color (the time-lapse's new filings). */
     blip(list) {
-      if (map !== liveMap || reduceMotion()) return;
+      // In 3D the blocks themselves rise and ring (devmap-skyline.js).
+      if (map !== liveMap || reduceMotion() || sky) return;
       list.forEach((project, k) => {
         const at = where.get(project);
         if (!at || project.approximate) return;
@@ -1334,7 +1354,8 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
   tools = mapTools(L, map, { shown: () => shown, where, catOf, catKey: projectCategory, onPick, money });
 
   // ---- 2D / 3D: the same projects as blocks as tall as their filed cost (devmap-skyline.js).
-  // The flat map stays the default; MapLibre loads only on the first switch to 3D.
+  // 3D is the default where the browser can draw it; the flat map is one click away and the choice is
+  // remembered for the visit. MapLibre loads only when 3D first opens.
   if (canUse3d()) {
     const sep = document.createElement('span');
     sep.className = 'devx-tools-sep';
@@ -1388,6 +1409,7 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
         if (map !== liveMap) return void opened.close();
         sky = opened;
         if (chosen) sky.select(chosen);
+        if (lapsing) sky.play(true);
         tools.say('');
         remember('3d');
       } catch {
@@ -1415,11 +1437,11 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
       sky = null;
     });
     syncView();
-    // A visitor who left the last map in 3D gets 3D again once the first projects are placed.
+    // 3D opens by default once the first projects are placed; a visitor who chose 2D keeps 2D.
     try {
-      wantSky = sessionStorage.getItem(VIEW_KEY) === '3d';
+      wantSky = sessionStorage.getItem(VIEW_KEY) !== '2d';
     } catch {
-      wantSky = false;
+      wantSky = true;
     }
   }
   return api;

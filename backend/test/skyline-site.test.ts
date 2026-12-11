@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockFeatures, blockHeight, blockSide, densestSpot, footprint, isReviewed, MAX_SIDE, MIN_SIDE, placeBlocks, SCALE_STOPS } from '../../site/skyline.js';
+import { blockFeatures, blockHeight, blockSide, densestSpot, footprint, frameZoom, widenAt, WIDEN_MAX, isReviewed, stageOf, STAGES, MAX_SIDE, MIN_SIDE, newlyShown, placeBlocks, riseAt, SCALE_STOPS } from '../../site/skyline.js';
 
 type Block = { project: { id: string }; lat: number; lng: number; side: number; moved: number };
 const M_PER_DEG_LAT = 110540;
@@ -94,5 +94,84 @@ describe('the 3D view: placing blocks', () => {
     expect(spot.lat).toBeGreaterThan(29.75);
     expect(spot.lat).toBeLessThan(29.78);
     expect(densestSpot([])).toBeNull();
+  });
+});
+
+describe('the 3D time-lapse: blocks rise as they are filed', () => {
+  it('rises from the ground, overshoots a little, and settles at full height', () => {
+    expect(riseAt(0)).toBe(0);
+    expect(riseAt(-1)).toBe(0);
+    expect(riseAt(Number.NaN)).toBe(0);
+    expect(riseAt(1)).toBe(1);
+    expect(riseAt(2)).toBe(1);
+    const curve = Array.from({ length: 99 }, (_, i) => riseAt((i + 1) / 100));
+    expect(Math.max(...curve)).toBeGreaterThan(1);
+    expect(Math.max(...curve)).toBeLessThan(1.15);
+    expect(riseAt(0.3)).toBeGreaterThan(0.5);
+  });
+
+  it('finds the blocks a month added, biggest first', () => {
+    const a = project('a', { cost: 1e6 });
+    const b = project('b', { cost: 9e6, lat: 29.8 });
+    const c = project('c', { cost: 4e6, lat: 29.7 });
+    const blocks = placeBlocks([a, b, c]);
+    const at = (p: unknown) => blocks.findIndex((x) => x.project === p);
+    expect(newlyShown(blocks, new Set([a]), new Set([a, b, c]))).toEqual([at(b), at(c)]);
+    // Nothing rises when the view goes from everything to fewer, or when nothing was shown before.
+    expect(newlyShown(blocks, new Set([a, b, c]), new Set([a]))).toEqual([]);
+    expect(newlyShown(blocks, null, new Set([a]))).toEqual([]);
+    expect(newlyShown(blocks, new Set([a]), null)).toEqual([at(b), at(c)]);
+  });
+  it('broadens blocks as the camera pulls back, true size close in', () => {
+    expect(widenAt(15)).toBe(1);
+    expect(widenAt(14.5)).toBe(1);
+    expect(widenAt(13)).toBeGreaterThan(1);
+    expect(widenAt(13)).toBeLessThan(widenAt(12));
+    expect(widenAt(6)).toBe(WIDEN_MAX);
+  });
+
+  it('frames a tight cluster closer than a spread-out one, within zoom 12 to 14.5', () => {
+    const at = (lat: number, lng: number, cost: number) => ({ project: { cost }, lat, lng, side: 20, height: 100, moved: 0 });
+    const spot = { lat: 30, lng: -97 };
+    const tight = Array.from({ length: 16 }, (_, i) => at(30 + (i % 4) * 0.001, -97 + Math.floor(i / 4) * 0.001, 1e8));
+    const wide = Array.from({ length: 16 }, (_, i) => at(30 + (i % 4) * 0.012, -97 + Math.floor(i / 4) * 0.012, 1e8));
+    const zt = frameZoom(tight as never, spot, 700), zw = frameZoom(wide as never, spot, 700);
+    expect(zt).toBeGreaterThan(zw);
+    for (const z of [zt, zw]) { expect(z).toBeGreaterThanOrEqual(12); expect(z).toBeLessThanOrEqual(14.5); }
+  });
+});
+
+describe('stageOf', () => {
+  const now = Date.parse('2026-12-01');
+  it('reads the stage from the status words', () => {
+    expect(STAGES).toHaveLength(4);
+    expect(stageOf({ status: 'Registered' }, now).stage).toBe(0);
+    expect(stageOf({ status: 'Plan review pending' }, now).stage).toBe(0);
+    expect(stageOf({ status: 'Plans reviewed' }, now).stage).toBe(1);
+    expect(stageOf({ status: 'Inspection under way' }, now).stage).toBe(2);
+    expect(stageOf({ status: 'Inspection complete' }, now).stage).toBe(3);
+    expect(stageOf({ status: 'Closed' }, now).stage).toBe(3);
+  });
+  it('uses a state filing\'s estimated dates once its plans are reviewed', () => {
+    const building = stageOf({ status: 'Plans reviewed', start: '2026-06-01', end: '2027-06-01' }, now);
+    expect(building.stage).toBe(2);
+    expect(building.built).toBeGreaterThan(0.4);
+    expect(building.built).toBeLessThan(0.6);
+    // Registered only: a start date alone does not mean work began.
+    expect(stageOf({ status: 'Registered', start: '2026-06-01' }, now).stage).toBe(0);
+    expect(stageOf({ status: 'Plans reviewed', start: '2025-01-01', end: '2026-03-01' }, now).stage).toBe(3);
+    expect(stageOf({ status: 'Plans reviewed', start: '2027-02-01' }, now).stage).toBe(1);
+  });
+  it('keeps the built share between 15% and 90%', () => {
+    expect(stageOf({ status: 'Inspection under way' }, now).built).toBe(0.5);
+    expect(stageOf({ status: 'Plans reviewed', start: '2026-11-30', end: '2028-01-01' }, now).built).toBe(0.15);
+  });
+  it('goes by status alone for a city permit, whose date is when it was issued', () => {
+    expect(stageOf({ source: 'city', status: 'City permit issued', start: '2026-01-01' }, now).stage).toBe(1);
+    expect(stageOf({ source: 'city', status: 'Permit inspection scheduled' }, now).stage).toBe(2);
+  });
+  it('puts the stage on each block', () => {
+    const blocks = placeBlocks([{ id: 'a', cost: 5e7, lat: 32.7, lng: -96.8, status: 'Inspection under way' }]);
+    expect(blockFeatures(blocks, null, () => '#123456', 1, now).features[0]!.properties).toMatchObject({ stage: 2, built: 0.5 });
   });
 });
