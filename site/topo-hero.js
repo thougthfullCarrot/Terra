@@ -6,6 +6,9 @@
 // Decoration only. The terrain is noise, not real elevation, and it carries
 // no data. It draws only while the hero is on screen and the tab is visible;
 // with reduced motion it draws one still frame and does not ripple.
+//
+// The landing hero now shows the Texas slab (hero-slab.js) instead, so app.js no longer
+// starts this; makeNoise and SEGMENTS still draw page-topo.js and devmap-tools.js.
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

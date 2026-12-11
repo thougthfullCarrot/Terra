@@ -1,17 +1,41 @@
 // hero-slab.js — the landing hero's Texas slab. Beside the headline, the state
-// draws itself in, rises into a thin slab, and a column climbs at each city
-// with open roles today, in a wave from west to east; the biggest get a tag.
-// Then it turns slowly. Point at a column for its count; drag to turn it.
+// draws itself in, rises into a thin slab, and a column climbs at each metro,
+// as tall as the construction cost filed there in the last 24 months and
+// split by category, in a wave from west to east; the biggest get a tag, and
+// the total counts up beneath. Then it turns slowly. Point at a column for its
+// figure; drag to turn it.
 //
-// Public data only: the per-city role counts in stats.json (live.js
-// cityTotals), the same counts the sign-in page has always shown. Market
-// figures and filings stay behind sign-in. With no counts it still draws the
-// slab, with no columns.
+// Public totals only: filed.json (built from the members-only market files by
+// .github/scripts/filed-stats.mjs, no project names or places). A build
+// without it (local previews) falls back to the open-roles counts in
+// stats.json (live.js cityTotals). With neither it still draws the slab.
 //
 // It draws only while the hero is on screen and the tab is visible. With
 // reduced motion it shows the finished slab, still, and does not turn.
 import { cityTotals, OUTLINE, project, TEXAS_PLACES } from './live.js';
 import { slabColumns, SLAB_SIDE } from './slab.js';
+
+/** Dollars, short: $1.2B, $85M, $900K. */
+const usd = (v) =>
+  v >= 1e9
+    ? `$${(v / 1e9).toFixed(v >= 1e10 ? 1 : 2).replace(/\.?0+$/, '')}B`
+    : v >= 1e6
+      ? `$${(v / 1e6).toFixed(v >= 1e8 ? 0 : 1).replace(/\.0$/, '')}M`
+      : `$${Math.round(v / 1e3)}K`;
+const RGB = (hex) => [1, 3, 5].map((i) => parseInt(String(hex).slice(i, i + 2), 16) || 150);
+const rgb = (c, k) => `rgb(${c.map((v) => Math.min(255, Math.round(v * k))).join(',')})`;
+
+/** filed.json: per-metro filed cost by category, or null when this build has none. */
+async function loadFiled() {
+  try {
+    const res = await fetch('filed.json', { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.byCity?.length && data.cost > 0 ? data : null;
+  } catch {
+    return null;
+  }
+}
 
 const still = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 /** stats.json is rebuilt every two hours; an open sign-in page checks again this often (as live.js does). */
@@ -52,7 +76,17 @@ export function startHeroSlab() {
   canvas.setAttribute('aria-label', 'Texas, drawn as a slab.');
   const cap = Object.assign(document.createElement('p'), { className: 'gate-slab-cap' });
   cap.hidden = true;
-  gate.querySelector('.gate-field')?.after(canvas, cap);
+  // Under the slab: the total, counting up as the columns rise, what the columns mean, and the categories.
+  const read = Object.assign(document.createElement('div'), { className: 'gate-slab-read' });
+  read.hidden = true;
+  const readK = Object.assign(document.createElement('span'), { className: 'gate-slab-k', textContent: 'Filed with the state · last 24 months' });
+  const readV = Object.assign(document.createElement('span'), { className: 'gate-slab-v', textContent: '$0' });
+  const readS = Object.assign(document.createElement('span'), { className: 'gate-slab-s' });
+  const legend = Object.assign(document.createElement('div'), { className: 'gate-slab-cats' });
+  const again = Object.assign(document.createElement('button'), { type: 'button', className: 'gate-slab-again', textContent: '↻ Build it again' });
+  read.append(readK, readV, readS, legend, again);
+  gate.prepend(canvas);
+  gate.append(cap, read);
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
@@ -74,6 +108,10 @@ export function startHeroSlab() {
   let last = 0;
   let onScreen = true;
   let begun = false;
+  /** filed.json while it is the source (columns stacked by category), else null (open roles). */
+  let filed = null;
+  let cats = [];
+  let shownTotal = -1;
 
   const resize = () => {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -86,13 +124,15 @@ export function startHeroSlab() {
     const copy = gate.querySelector('.hero-copy')?.getBoundingClientRect();
     const narrow = W < 760;
     if (narrow || !copy) {
-      const top = 64;
+      // Below the filed total, which sits at the top on a phone.
+      const top = !read.hidden ? Math.max(64, read.getBoundingClientRect().bottom - box.top + 8) : 64;
       const bottom = copy ? copy.top - box.top - 8 : H * 0.45;
       room = { x0: 12, x1: W - 12, cy: (top + bottom) / 2, w: Math.min(W - 24, (bottom - top) * 1.5), h: bottom - top };
     } else {
       const x0 = Math.max(copy.right - box.left + 24, W * 0.46);
-      const stats = gate.querySelector('.hero-stats')?.getBoundingClientRect();
-      const bottom = stats && stats.height ? stats.top - box.top - 16 : H - 40;
+      // Above the filed total (or the old stats row), so the columns never stand on the figures.
+      const under = !read.hidden ? read.getBoundingClientRect() : gate.querySelector('.hero-stats')?.getBoundingClientRect();
+      const bottom = under && under.height ? Math.min(H - 40, under.top - box.top - 12) : H - 40;
       room = { x0, x1: W - Math.max(24, W * 0.04), cy: (72 + bottom) / 2, w: W - Math.max(24, W * 0.04) - x0, h: bottom - 72 };
     }
     paint();
@@ -121,7 +161,8 @@ export function startHeroSlab() {
     line: ease((t - T_LINE[0]) / (T_LINE[1] - T_LINE[0])),
     slab: ease((t - T_SLAB[0]) / (T_SLAB[1] - T_SLAB[0])),
     col: (c) => easeBack((t - T_COLS[0] - (wave.get(c.city) ?? 0) * (T_COLS[1] - T_COLS[0] - COL_DUR)) / COL_DUR),
-    tags: ease((t - T_TAGS) / 700)
+    tags: ease((t - T_TAGS) / 700),
+    cost: ease((t - T_COLS[0]) / (T_COLS[1] - T_COLS[0] + 300))
   });
 
   function paint(now = performance.now()) {
@@ -274,33 +315,58 @@ export function startHeroSlab() {
           ctx.fill();
         }
       }
-      const B2 = corner.map(([x, y]) => proj(x, y, 0));
-      const T2 = corner.map(([x, y]) => proj(x, y, h));
-      if (!B2.every(Boolean) || !T2.every(Boolean)) continue;
       const on = hover === c.city;
-      for (let i = 0; i < 4; i++) {
-        const j = (i + 1) % 4;
-        const a = B2[i];
-        const b = B2[j];
-        const cross = (b[0] - a[0]) * (T2[i][1] - a[1]) - (b[1] - a[1]) * (T2[i][0] - a[0]);
-        if (cross <= 0) continue;
-        const nx = [0, 1, 0, -1][i];
-        const ny = [-1, 0, 1, 0][i];
-        const shade = 0.42 + 0.5 * Math.max(0, nx * light[0] + ny * light[1]);
-        quad([B2[i], B2[j], T2[j], T2[i]]);
-        const gr = ctx.createLinearGradient(0, B2[i][1], 0, T2[i][1]);
-        const k = Math.round(240 * shade * (on ? 1.15 : 1));
-        gr.addColorStop(0, `rgba(${Math.round(k * 0.55)},${Math.round(k * 0.56)},${Math.round(k * 0.62)},1)`);
-        gr.addColorStop(1, `rgba(${Math.min(255, k)},${Math.min(255, k)},${Math.min(255, Math.round(k * 1.04))},1)`);
-        ctx.fillStyle = gr;
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-        ctx.lineWidth = 0.5;
-        ctx.stroke();
+      // A filed-cost column is stacked by category, bottom to top; an open-roles column is plain white.
+      const bands = c.mix ? cats.map((k) => [k.rgb, c.mix[k.key] ?? 0]).filter(([, v]) => v > 0) : [[null, 1]];
+      const share = bands.reduce((t, [, v]) => t + v, 0) || 1;
+      let z = 0;
+      let B2 = null;
+      let T2 = null;
+      bands.forEach(([col, v], bi) => {
+        const z0 = z;
+        z += (h * v) / share;
+        const lo = corner.map(([x, y]) => proj(x, y, z0));
+        const hi = corner.map(([x, y]) => proj(x, y, z));
+        if (!lo.every(Boolean) || !hi.every(Boolean)) return;
+        if (bi === 0) B2 = lo;
+        T2 = hi;
+        for (let i = 0; i < 4; i++) {
+          const j = (i + 1) % 4;
+          const a = lo[i];
+          const b = lo[j];
+          const cross = (b[0] - a[0]) * (hi[i][1] - a[1]) - (b[1] - a[1]) * (hi[i][0] - a[0]);
+          if (cross <= 0) continue;
+          const nx = [0, 1, 0, -1][i];
+          const ny = [-1, 0, 1, 0][i];
+          quad([lo[i], lo[j], hi[j], hi[i]]);
+          if (col) {
+            const shade = (0.5 + 0.45 * Math.max(0, nx * light[0] + ny * light[1])) * (on ? 1.25 : 1);
+            ctx.fillStyle = rgb(col, shade);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+          } else {
+            const shade = 0.42 + 0.5 * Math.max(0, nx * light[0] + ny * light[1]);
+            const gr = ctx.createLinearGradient(0, lo[i][1], 0, hi[i][1]);
+            const k = Math.round(240 * shade * (on ? 1.15 : 1));
+            gr.addColorStop(0, `rgba(${Math.round(k * 0.55)},${Math.round(k * 0.56)},${Math.round(k * 0.62)},1)`);
+            gr.addColorStop(1, `rgba(${Math.min(255, k)},${Math.min(255, k)},${Math.min(255, Math.round(k * 1.04))},1)`);
+            ctx.fillStyle = gr;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+          }
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+        if (bi === bands.length - 1) {
+          quad(hi);
+          ctx.fillStyle = col ? rgb(col, on ? 1.45 : 1.3) : on ? '#ffffff' : '#f0f0fa';
+          ctx.fill();
+        }
+      });
+      if (!B2 || !T2) {
+        ctx.globalAlpha = 1;
+        continue;
       }
-      quad(T2);
-      ctx.fillStyle = on ? '#ffffff' : '#f0f0fa';
-      ctx.fill();
       ctx.globalAlpha = 1;
       const all = [...B2, ...T2];
       drawn.push({
@@ -316,11 +382,11 @@ export function startHeroSlab() {
       const tagged = drawn
         .filter((d) => d.top && !d.dim)
         .sort((a, b) => (b.c.city === hover) - (a.c.city === hover) || b.c.n - a.c.n)
-        .slice(0, W < 760 ? 3 : 4);
+        .slice(0, W < 760 ? 3 : filed ? 5 : 4);
       ctx.globalAlpha = s.tags;
       for (const d of tagged) {
         const name = spaced(d.c.city);
-        const v = `${d.c.n.toLocaleString('en-US')} open role${d.c.n === 1 ? '' : 's'}`;
+        const v = d.c.mix ? usd(d.c.n) : `${d.c.n.toLocaleString('en-US')} open role${d.c.n === 1 ? '' : 's'}`;
         ctx.font = "700 10.5px Archivo, 'Arial Narrow', sans-serif";
         const wn = ctx.measureText(name).width;
         ctx.font = "500 12px 'Geist Mono', ui-monospace, monospace";
@@ -350,6 +416,15 @@ export function startHeroSlab() {
         ctx.fillText(v, x + 9, y + 29);
       }
       ctx.globalAlpha = 1;
+    }
+    if (filed) {
+      // The total counts up with the columns; the categories show once they have all risen.
+      const v = Math.round(filed.cost * s.cost);
+      if (v !== shownTotal) {
+        shownTotal = v;
+        readV.textContent = usd(v);
+      }
+      legend.classList.toggle('on', s.tags > 0);
     }
   }
 
@@ -443,9 +518,53 @@ export function startHeroSlab() {
     cap.hidden = !ranked.length;
   };
 
+  const spot = (city) => {
+    const at = TEXAS_PLACES[city];
+    if (!at) return null;
+    const [x, y] = project(at);
+    return [x - CX, y - CY];
+  };
+  const describeFiled = (data) => {
+    const placed = cols.length;
+    const top = data.byCity.slice(0, 3).map((r) => `${r.city} ${usd(r.cost)}`).join(', ');
+    canvas.setAttribute('aria-label', `Texas as a slab with a column at each of ${placed} metros, as tall as the construction cost filed there in the last 24 months, split by category: ${top}. ${usd(data.cost)} in all.`);
+    readS.textContent = `${data.byCity.length} metros, ${data.n.toLocaleString('en-US')} filings. Height grows with the square root of filed cost; point at a column for its figure.`;
+    legend.replaceChildren(
+      ...cats
+        .filter((k) => data.byCity.some((r) => (r.mix?.[k.key] ?? 0) > 0))
+        .map((k) => {
+          const item = document.createElement('span');
+          const sw = document.createElement('i');
+          sw.style.background = k.color;
+          item.append(sw, k.label);
+          return item;
+        })
+    );
+    cap.hidden = true;
+    read.hidden = false;
+  };
+
   let shownKey = null;
   const check = async () => {
     if (gate.hidden || document.hidden) return;
+    const data = await loadFiled();
+    if (data) {
+      const key = JSON.stringify([data.asOf, data.byCity.map((r) => [r.city, r.cost])]);
+      if (key === shownKey) return;
+      shownKey = key;
+      filed = data;
+      cats = (data.categories ?? []).map((k) => ({ ...k, rgb: RGB(k.color) }));
+      const byCity = new Map(data.byCity.map((r) => [r.city, r]));
+      cols = slabColumns(new Map(data.byCity.map((r) => [r.city, r.cost])), spot).map((c) => ({ ...c, mix: byCity.get(c.city)?.mix ?? null }));
+      wave = new Map(order().map((city, i, all) => [city, all.length > 1 ? i / (all.length - 1) : 0]));
+      describeFiled(data);
+      if (!begun) begin();
+      else {
+        resize();
+        loop();
+      }
+      return;
+    }
     const totals = await cityTotals();
     if (!totals) {
       if (!begun) begin();
@@ -454,12 +573,9 @@ export function startHeroSlab() {
     const key = JSON.stringify([...totals]);
     if (key === shownKey) return;
     shownKey = key;
-    cols = slabColumns(totals, (city) => {
-      const at = TEXAS_PLACES[city];
-      if (!at) return null;
-      const [x, y] = project(at);
-      return [x - CX, y - CY];
-    });
+    filed = null;
+    read.hidden = true;
+    cols = slabColumns(totals, spot);
     wave = new Map(order().map((city, i, all) => [city, all.length > 1 ? i / (all.length - 1) : 0]));
     describe(totals);
     if (!begun) begin();
@@ -491,6 +607,15 @@ export function startHeroSlab() {
       mo.observe(root, { attributes: true, attributeFilter: ['class'] });
     }, 60);
   }
+
+  again.addEventListener('click', () => {
+    if (still()) return;
+    start = performance.now();
+    spin = 0;
+    shownTotal = -1;
+    last = 0;
+    loop();
+  });
 
   new ResizeObserver(resize).observe(gate);
   if ('IntersectionObserver' in window) {
