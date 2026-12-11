@@ -36,10 +36,14 @@ export function blockSide(squareFeet: number | null | undefined, cost?: number |
 export function isReviewed(project: SkylineProject | null | undefined): boolean;
 export function placeBlocks<P extends SkylineProject>(projects: P[]): Block<P>[];
 export function footprint(block: Pick<Block, 'lat' | 'lng' | 'side'>): Array<[number, number]>;
+export const WIDEN_MAX: number;
+export function frameZoom(blocks: Block[], spot: { lat: number; lng: number }, shortSide: number): number;
+export function widenAt(zoom: number): number;
 export function blockFeatures<P extends SkylineProject>(
   blocks: Block<P>[],
   ids: Set<P> | null,
-  colorOf: (project: P) => string
+  colorOf: (project: P) => string,
+  widen?: number
 ): {
   type: 'FeatureCollection';
   features: Array<{

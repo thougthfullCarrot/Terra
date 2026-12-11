@@ -3,7 +3,7 @@
 // MapLibre GL (vendor/maplibre-gl.mjs, copied by build-site.ts) loads only when
 // the map first opens (3D is the default where WebGL works; 2D is one click away).
 // The block math lives in skyline.js.
-import { blockFeatures, densestSpot, newlyShown, placeBlocks, RISE_MS, riseAt, SCALE_STOPS } from './skyline.js';
+import { blockFeatures, densestSpot, frameZoom, newlyShown, placeBlocks, RISE_MS, riseAt, SCALE_STOPS, widenAt } from './skyline.js';
 
 let lib = null;
 
@@ -43,7 +43,7 @@ export function canUse3d() {
   return webgl;
 }
 
-const TILT = 58;
+const TILT = 62;
 const TURN = -18;
 /** A block just filed in the time-lapse glows near white, then settles into its category color. */
 const FRESH_COLOR = ['interpolate', ['linear'], ['coalesce', ['feature-state', 'fresh'], 0], 0, ['to-color', ['get', 'color']], 1, '#fbf3e8'];
@@ -101,8 +101,11 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
 
   const empty = { type: 'FeatureCollection', features: [] };
   // From a metro-wide flat map, 3D opens on the densest cluster of filed cost: at metro scale every block is a speck.
-  const close = view.zoom >= 12 ? null : densestSpot(blocks.filter((b) => !ids || ids.has(b.project)));
-  const start = close ? { lng: close.lng, lat: close.lat, zoom: 12.1 } : { lng: view.lng, lat: view.lat, zoom: Math.max(0, view.zoom - 1) };
+  const shown = blocks.filter((b) => !ids || ids.has(b.project));
+  const close = view.zoom >= 12 ? null : densestSpot(shown);
+  // Framed so that cluster fills the view (skyline.js frameZoom): open space reads as nothing happening.
+  const short = Math.min(node.clientWidth - panelSide(), node.clientHeight - (node.clientWidth > 700 ? 150 : 0)) || 600;
+  const start = close ? { lng: close.lng, lat: close.lat, zoom: frameZoom(shown, close, short) } : { lng: view.lng, lat: view.lat, zoom: Math.max(0, view.zoom - 1) };
   const map = new ml.Map({
     container: canvasBox,
     attributionControl: false,
@@ -118,12 +121,19 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
       sources: {
         osm: { type: 'raster', tiles: [tiles], tileSize: 256, maxzoom: 19, attribution },
         blocks: { type: 'geojson', data: empty },
-        rings: { type: 'geojson', data: empty }
+        rings: { type: 'geojson', data: empty },
+        pads: { type: 'geojson', data: empty }
       },
+      // A dark haze toward the horizon: far streets fade into the page instead of a flat gray plain.
+      sky: { 'sky-color': '#050607', 'horizon-color': '#151821', 'fog-color': '#06070a', 'sky-horizon-blend': 0.55, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.4, 'atmosphere-blend': 0 },
+      // Light from the upper left, fixed to the map, so each block has a lit face and a shaded one as it turns.
+      light: { anchor: 'map', color: '#fff6ea', intensity: 0.5, position: [1.2, 215, 38] },
       layers: [
-        { id: 'ground', type: 'background', paint: { 'background-color': '#050607' } },
-        // The street map, gray and dark, so the blocks carry the color.
-        { id: 'streets', type: 'raster', source: 'osm', paint: { 'raster-saturation': -1, 'raster-brightness-max': 0.36, 'raster-contrast': 0.2, 'raster-fade-duration': 0 } },
+        { id: 'ground', type: 'background', paint: { 'background-color': '#06070a' } },
+        // The street map, dark and cool, so the blocks carry the color.
+        { id: 'streets', type: 'raster', source: 'osm', paint: { 'raster-saturation': -1, 'raster-brightness-min': 0.02, 'raster-brightness-max': 0.26, 'raster-contrast': 0.32, 'raster-fade-duration': 0 } },
+        // A soft pool of each block's color on the street under it, wider for costlier filings (r in meters; pixels per meter double each zoom).
+        { id: 'pads', type: 'circle', source: 'pads', paint: { 'circle-pitch-alignment': 'map', 'circle-color': ['get', 'color'], 'circle-blur': 1, 'circle-opacity': ['*', 0.5, ['get', 'o']], 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 10, ['max', 2, ['/', ['get', 'r'], 66]], 16, ['/', ['get', 'r'], 1.03]] } },
         // Time-lapse: a ring spreads on the ground where a big new filing breaks through.
         { id: 'rings', type: 'circle', source: 'rings', paint: { 'circle-pitch-alignment': 'map', 'circle-pitch-scale': 'viewport', 'circle-radius': ['coalesce', ['feature-state', 'r'], 0], 'circle-opacity': 0, 'circle-stroke-width': 1.5, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-opacity': ['coalesce', ['feature-state', 'o'], 0] } },
         { id: 'faint', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'solid'], 0], paint: { 'fill-extrusion-color': FRESH_COLOR, 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.34 } },
@@ -156,7 +166,7 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   let grow = reduced ? 1 : 0;
   let raf = 0;
   // Zoomed far out, blocks stand taller so they still read; every block by the same factor, so the comparison holds.
-  const height = (k = grow) => ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'h'], 2.6 * k, RISE], 12, ['*', ['get', 'h'], 1.3 * k, RISE], 15, ['*', ['get', 'h'], k, RISE]];
+  const height = (k = grow) => ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'h'], 5 * k, RISE], 12, ['*', ['get', 'h'], 3.4 * k, RISE], 14, ['*', ['get', 'h'], 1.9 * k, RISE], 16, ['*', ['get', 'h'], k, RISE]];
   const setHeights = () => {
     map.setPaintProperty('faint', 'fill-extrusion-height', height());
     map.setPaintProperty('solid', 'fill-extrusion-height', height());
@@ -221,9 +231,30 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   for (const type of ['dragstart', 'rotatestart', 'pitchstart', 'zoomstart']) map.on(type, (e) => e.originalEvent && (held = true));
 
   const lit = () => map.setFilter('lit', ['in', ['get', 'i'], ['literal', [hoverI, selI].filter((i) => i >= 0)]]);
-  const data = () => map.getSource('blocks').setData(blockFeatures(blocks, shownIds, colorOf));
+  // The pools under the blocks: one point each, sized by the square root of the block's height.
+  const pads = (fc) => ({
+    type: 'FeatureCollection',
+    features: fc.features.map((f) => {
+      const b = blocks[f.properties.i];
+      return { type: 'Feature', properties: { color: f.properties.color, r: 60 + Math.sqrt(f.properties.h) * 9, o: f.properties.solid ? 1 : 0.45 }, geometry: { type: 'Point', coordinates: [b.lng, b.lat] } };
+    })
+  });
+  // Blocks broaden as the camera pulls back (skyline.js widenAt), so a city view reads as a skyline, not specks.
+  let widen = widenAt(map.getZoom());
+  const data = () => {
+    const fc = blockFeatures(blocks, shownIds, colorOf, widen);
+    map.getSource('blocks').setData(fc);
+    map.getSource('pads').setData(pads(fc));
+  };
   data();
   setHeights();
+  map.on('zoomend', () => {
+    const w = widenAt(map.getZoom());
+    if (w !== widen) {
+      widen = w;
+      data();
+    }
+  });
   map.setPaintProperty('lit', 'fill-extrusion-height', height(1.004));
 
   // Rise: the camera tilts while the blocks grow out of the ground.

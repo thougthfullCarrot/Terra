@@ -115,7 +115,7 @@ export function footprint(block) {
  * its index in `blocks`, with the height, category color and solid flag the
  * map's layers read.
  */
-export function blockFeatures(blocks, ids, colorOf) {
+export function blockFeatures(blocks, ids, colorOf, widen = 1) {
   const features = [];
   blocks.forEach((b, i) => {
     if (ids && !ids.has(b.project)) return;
@@ -123,10 +123,44 @@ export function blockFeatures(blocks, ids, colorOf) {
       type: 'Feature',
       id: i,
       properties: { i, h: Math.round(b.height * 10) / 10, color: colorOf(b.project), solid: isReviewed(b.project) ? 1 : 0 },
-      geometry: { type: 'Polygon', coordinates: [footprint(b)] }
+      geometry: { type: 'Polygon', coordinates: [footprint(widen === 1 ? b : { lat: b.lat, lng: b.lng, side: b.side * widen })] }
     });
   });
   return { type: 'FeatureCollection', features };
+}
+
+/**
+ * How much wider than its filed footprint a block is drawn at a map zoom: a
+ * true 30-meter footprint is a speck across a whole city, so blocks broaden
+ * as the camera pulls back, up to WIDEN_MAX, and are true size from zoom 14.5
+ * in. Stepped by half a zoom level, so the map redraws its blocks only now and then.
+ */
+export const WIDEN_MAX = 2.5;
+export function widenAt(zoom) {
+  const z = Math.round(zoom * 2) / 2;
+  return Math.max(1, Math.min(WIDEN_MAX, Math.pow(2, (14.5 - z) * 0.6)));
+}
+
+/**
+ * The zoom that frames the blocks around `spot`: the 16 costliest within 8 km,
+ * so their spread (to the 60th-percentile distance) fills about 40% of the
+ * map's shorter side. Between zoom 12 and 14.5 (MapLibre's 512-pixel zoom),
+ * so a sparse metro still opens close enough to read, and a dense one wide
+ * enough to show its skyline.
+ */
+export function frameZoom(blocks, spot, shortSide) {
+  const kx = mPerDegLng(spot.lat);
+  const near = blocks
+    .map((b) => ({ b, d: Math.hypot((b.lng - spot.lng) * kx, (b.lat - spot.lat) * M_PER_DEG_LAT) }))
+    .filter((x) => x.d < 8000)
+    .sort((a, b) => (b.b.project.cost || 0) - (a.b.project.cost || 0))
+    .slice(0, 16)
+    .map((x) => x.d)
+    .sort((a, b) => a - b);
+  const reach = Math.max(600, near.length ? near[Math.floor((near.length - 1) * 0.6)] : 1500);
+  const metersPerPixel = reach / (Math.max(200, shortSide) * 0.4);
+  const zoom = Math.log2((40075016 * Math.cos((spot.lat * Math.PI) / 180)) / (512 * metersPerPixel));
+  return Math.max(12, Math.min(14.5, zoom));
 }
 
 /**
