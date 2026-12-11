@@ -15073,6 +15073,22 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 .devx-mapwrap:not(.narrow) .devx-sky-key .sk-words b { max-width: 15ch; }
 .devx-mapwrap:not(.narrow) .devx-sky-key:not(:hover) .sk-words span { display: none; }
 .devx-mapwrap:not(.narrow) .devx-sky-key:hover { background: rgb(10 11 14 / 0.94); }
+/* The four stages: each a switch that shows that stage alone. */
+.sk-stages { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; padding-top: 10px; border-top: 1px solid rgb(240 240 250 / 0.1); }
+.sk-stages button {
+  display: grid; grid-template-columns: 16px 1fr auto; gap: 7px; align-items: center; min-height: 30px; padding: 3px 6px; margin: 0 -6px;
+  border: 0; border-radius: 6px; background: none; color: rgb(240 240 250 / 0.85); font: 500 12px var(--ui); text-align: left; cursor: pointer;
+  transition: background 0.25s, color 0.25s, opacity 0.25s;
+}
+.sk-stages button:hover { background: rgb(240 240 250 / 0.07); color: rgb(240 240 250); }
+.sk-stages button[aria-pressed='true'] { background: rgb(240 240 250 / 0.12); color: rgb(240 240 250); }
+.sk-stages button.off { opacity: 0.45; }
+.sk-stages svg { width: 16px; height: 16px; color: #c9ccdb; }
+.sk-stages .sk-st-name { white-space: nowrap; }
+.sk-stages .sk-st-n { font: 500 11px var(--mono, ui-monospace, monospace); color: rgb(240 240 250 / 0.55); font-variant-numeric: tabular-nums; }
+.devx-mapwrap.narrow .sk-stages { grid-template-columns: repeat(4, 1fr); padding-top: 6px; }
+.devx-mapwrap.narrow .sk-stages button { grid-template-columns: 16px auto; justify-content: center; margin: 0; }
+.devx-mapwrap.narrow .sk-stages .sk-st-name { display: none; }
 .devx-sky-north { background: rgb(10 11 14 / 0.72) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 
 .devx-sky-north {
@@ -15101,6 +15117,8 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 .devx-mapwrap.narrow .devx-sky-key { left: 10px; right: 10px; top: 104px; bottom: auto; width: auto; grid-template-columns: 1fr; padding: 10px 12px; }
 .devx-mapwrap.narrow .devx-sky-key .sk-ruler, .devx-mapwrap.narrow .devx-sky-key .sk-words span { display: none; }
 .devx-mapwrap.narrow .devx-sky-north { right: 10px; bottom: auto; top: 156px; }
+/* Room on the right of the key for the north button. */
+.devx-mapwrap.narrow .devx-sky-key { right: 60px; }
 .devx-mapwrap.narrow .devx-sky-hint { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
