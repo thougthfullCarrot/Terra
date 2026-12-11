@@ -403,7 +403,7 @@ if (!before) {
     await closeDialog(tab);
     await tab.keyboard.press('Tab');
     const order = [];
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 80; i++) {
       order.push(await tab.evaluate(() => document.activeElement?.id || ''));
       await tab.keyboard.press('Tab');
     }
