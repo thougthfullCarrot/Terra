@@ -170,15 +170,15 @@ export function blockFeatures(blocks, ids, colorOf, widen = 1, now = Date.now())
  * as the camera pulls back, up to WIDEN_MAX, and are true size from zoom 14.5
  * in. Stepped by half a zoom level, so the map redraws its blocks only now and then.
  */
-export const WIDEN_MAX = 2.5;
+export const WIDEN_MAX = 2.2;
 export function widenAt(zoom) {
   const z = Math.round(zoom * 2) / 2;
-  return Math.max(1, Math.min(WIDEN_MAX, Math.pow(2, (14.5 - z) * 0.6)));
+  return Math.max(1, Math.min(WIDEN_MAX, Math.pow(2, (14.5 - z) * 0.35)));
 }
 
 /**
  * The zoom that frames the blocks around `spot`: the 16 costliest within 8 km,
- * so their spread (to the 60th-percentile distance) fills about 40% of the
+ * so their spread (to the 60th-percentile distance) fills about 55% of the
  * map's shorter side. Between zoom 12 and 14.5 (MapLibre's 512-pixel zoom),
  * so a sparse metro still opens close enough to read, and a dense one wide
  * enough to show its skyline.
@@ -193,7 +193,7 @@ export function frameZoom(blocks, spot, shortSide) {
     .map((x) => x.d)
     .sort((a, b) => a - b);
   const reach = Math.max(600, near.length ? near[Math.floor((near.length - 1) * 0.6)] : 1500);
-  const metersPerPixel = reach / (Math.max(200, shortSide) * 0.4);
+  const metersPerPixel = reach / (Math.max(200, shortSide) * 0.55);
   const zoom = Math.log2((40075016 * Math.cos((spot.lat * Math.PI) / 180)) / (512 * metersPerPixel));
   return Math.max(12, Math.min(14.5, zoom));
 }
