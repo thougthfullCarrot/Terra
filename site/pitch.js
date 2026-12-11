@@ -96,6 +96,8 @@ function start(mode = 'create') {
   const gate = $('gate');
   if (gate && !gate.hidden) {
     $(mode === 'signin' ? 'mode-signin' : 'mode-create')?.click();
+    // The hero's email form waits behind its two buttons until someone asks for it.
+    gate.classList.add('form-open');
     gate.scrollIntoView({ behavior: 'smooth', block: 'center' });
     ($('verify').hidden ? $('signin-email') : $('verify-code')).focus({ preventScroll: true });
   } else if (signedIn()) {

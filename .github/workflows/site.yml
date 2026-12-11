@@ -643,6 +643,11 @@ jobs:
             cat ../site/stats.json
           fi
 
+      # Totals only (filed cost per metro over the last 24 months, split by category) for the
+      # landing page's Texas slab. No project leaves the members-only market files.
+      - name: Publish filed totals for the landing page
+        run: node ../.github/scripts/filed-stats.mjs ../site
+
       # With accounts on, the feed is members-only: it must not also sit at a public URL.
       - name: Keep the feed out of the public site
         if: steps.accounts.outputs.enabled == 'true'

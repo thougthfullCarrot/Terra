@@ -14133,6 +14133,77 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 }
 @media (max-width: 760px) { #gate.hz-hero h1 em { white-space: normal; } }
 
+/* The hero in the Texas-slab look (design canvas: "Landing hero, Texas slab"). No contour field: a quiet glow
+   where the state stands; a headline narrow enough to leave the state its room; two buttons, with the one email
+   form waiting behind them (account.js opens it); the filed total and its categories under the slab. */
+#gate.hz-hero { align-content: center; padding-bottom: 96px; background: radial-gradient(1200px 700px at 72% 58%, #0d0f14 0%, #050607 70%); }
+#gate.hz-hero::before { background: linear-gradient(90deg, rgb(5 6 7 / 0.72) 0%, rgb(5 6 7 / 0) 44%); }
+#gate.hz-hero .hero-copy { max-width: min(600px, 100%); gap: 24px; }
+#gate.hz-hero h1 { max-width: 12ch; font-size: clamp(34px, 4.9vw, 78px); }
+#gate.hz-hero h1 em { white-space: normal; }
+#gate.hz-hero .live-pill,
+#gate.hz-hero .hero-panel { display: none !important; }
+#gate.hz-hero .hero-ctas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+#gate.hz-hero .hero-cta {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 50px; padding: 0 22px; border-radius: 4px; cursor: pointer;
+  font: 700 12.5px 'Archivo', 'Arial Narrow', sans-serif; font-stretch: 115%; letter-spacing: 0.16em; text-transform: uppercase;
+  transition: background 0.25s, border-color 0.25s, transform 0.25s var(--ease-out);
+}
+#gate.hz-hero .hero-cta::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.6) 50%, transparent 65%);
+}
+#gate.hz-hero .hero-cta:hover::after { transform: translateX(120%); transition: transform 0.75s var(--ease-out); }
+#gate.hz-hero .hero-cta:active { transform: scale(0.97); }
+#gate.hz-hero .hero-cta.primary { background: rgb(var(--hz)); color: #050607; border: 1px solid rgb(var(--hz)); }
+#gate.hz-hero .hero-cta.primary:hover { background: #c9c9d4; border-color: #c9c9d4; }
+#gate.hz-hero .hero-cta.ghost { background: none; color: rgb(var(--hz)); border: 1px solid rgb(var(--hz) / 0.22); }
+#gate.hz-hero .hero-cta.ghost:hover { border-color: rgb(var(--hz)); background: rgb(var(--hz) / 0.06); }
+#gate.hz-hero .hero-cta .arr { display: inline-block; transition: transform 0.35s var(--ease-out); }
+#gate.hz-hero .hero-cta:hover .arr { transform: translateX(4px); }
+#gate.hz-hero:not(.form-open) :is(.auth-modes, #signin, #verify, .hero-note) { display: none !important; }
+#gate.hz-hero.form-open .hero-ctas { display: none; }
+#gate.hz-hero.form-open :is(.auth-modes, #signin, .hero-note) { animation: hz-form-in 0.5s var(--ease-out) both; }
+@keyframes hz-form-in { from { opacity: 0; transform: translateY(8px); } }
+
+#gate.hz-hero .gate-slab-read {
+  position: absolute; z-index: 0; right: max(24px, calc(50vw - 620px)); bottom: 72px; display: grid; justify-items: end; gap: 6px;
+  text-align: right; pointer-events: none;
+}
+#gate.hz-hero .gate-slab-read[hidden] { display: none; }
+#gate.hz-hero .gate-slab-k {
+  font: 600 12px 'Archivo', 'Arial Narrow', sans-serif; font-stretch: 112%; letter-spacing: 0.16em; text-transform: uppercase; color: rgb(var(--hz) / 0.55);
+}
+#gate.hz-hero .gate-slab-v { font: 800 clamp(30px, 3vw, 46px)/1 'Archivo', 'Arial Narrow', sans-serif; font-stretch: 118%; font-variant-numeric: tabular-nums; color: rgb(var(--hz)); }
+#gate.hz-hero .gate-slab-s { max-width: 42ch; font-size: 13px; line-height: 1.45; color: rgb(var(--hz) / 0.55); }
+#gate.hz-hero .gate-slab-cats {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; max-width: 48ch;
+  font-size: 12px; color: rgb(var(--hz) / 0.62); opacity: 0; transition: opacity 0.8s;
+}
+#gate.hz-hero .gate-slab-cats.on { opacity: 1; }
+#gate.hz-hero .gate-slab-cats span { display: inline-flex; align-items: center; gap: 6px; }
+#gate.hz-hero .gate-slab-cats i { width: 9px; height: 9px; border-radius: 2px; }
+#gate.hz-hero .gate-slab-again {
+  pointer-events: auto; margin-top: 6px; height: 30px; padding: 0 12px; border-radius: 15px; cursor: pointer;
+  border: 1px solid rgb(var(--hz) / 0.2); background: none; color: rgb(var(--hz) / 0.75); font: 600 12.5px var(--ui, 'Manrope'), sans-serif;
+  transition: border-color 0.25s, color 0.25s;
+}
+#gate.hz-hero .gate-slab-again:hover { border-color: rgb(var(--hz)); color: rgb(var(--hz)); }
+@media (max-width: 760px) {
+  #gate.hz-hero { align-content: end; padding-bottom: 28px; }
+  #gate.hz-hero::before { background: linear-gradient(180deg, rgb(5 6 7 / 0) 30%, rgb(5 6 7 / 0.8) 56%); }
+  #gate.hz-hero h1 { font-size: clamp(34px, 10vw, 52px); }
+  #gate.hz-hero .hero-copy { gap: 18px; }
+  #gate.hz-hero .gate-slab-read { left: 16px; right: 16px; bottom: auto; top: 20px; justify-items: start; text-align: left; }
+  #gate.hz-hero :is(.gate-slab-s, .gate-slab-cats, .gate-slab-again) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gate.hz-hero .hero-cta, #gate.hz-hero .hero-cta .arr { transition: none; }
+  #gate.hz-hero.form-open :is(.auth-modes, #signin, .hero-note) { animation: none; }
+  #gate.hz-hero .gate-slab-again { display: none; }
+}
+
 /* ---- Landing, below the hero (#welcome), in the Horizon look: wide
    uppercase headings, hairline rules instead of rounded cards, square
    tabs with a solid off-white pick. Copy and behaviour are unchanged. ---- */
