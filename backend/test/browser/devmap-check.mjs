@@ -138,6 +138,8 @@ for (const vp of [
   { name: 'phone', width: 390, height: 844, mobile: true }
 ]) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.mobile, hasTouch: !!vp.mobile, deviceScaleFactor: 2 });
+  // These checks count Leaflet's pins on the flat map, so they choose 2D, as a visitor can (3D, the default, is checked below).
+  await ctx.addInitScript(() => sessionStorage.setItem('terra-devmap-view', '2d'));
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => {
@@ -689,6 +691,57 @@ for (const vp of [
   log(`${v}: no page errors`, errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
+// The 3D view is the default where WebGL works, and the time-lapse plays in it: blocks rise as each month's
+// filings land, the month shows above the map, and 2D is one click away and remembered.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 1000 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await page.goto(`${base}#markets&tool=map&city=${encodeURIComponent(biggest)}`);
+  await page.waitForFunction(() => document.querySelector('.dev-map')?.dataset.pins != null, null, { timeout: 30000 });
+  const gl = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
+  });
+  console.log(`\n[3D] ${biggest}, WebGL ${gl ? 'available' : 'not available'} in this browser`);
+  if (!gl) {
+    await page.waitForTimeout(1500);
+    log('without WebGL the flat map stays and no 3D switch shows', (await page.locator('.devx-sky').count()) === 0 && (await page.locator('.devx-view').count()) === 0);
+  } else {
+    const opened = await page.waitForSelector('.devx-sky', { timeout: 30000 }).then(() => true, () => false);
+    log('3D opens by default', opened);
+    // The view's box goes in first; the button turns on once the map has drawn.
+    const chosen = await page.waitForFunction(() => document.querySelector('.devx-view.t-3d')?.getAttribute('aria-pressed') === 'true', null, { timeout: 30000 }).then(() => true, () => false);
+    log('the 3D button shows as chosen', chosen);
+    await page.waitForTimeout(1500);
+    await page.locator('.devx-play').first().click();
+    await page.waitForTimeout(2000);
+    const chip = (await page.locator('.devx-lapse-chip').textContent()) ?? '';
+    log('Play in 3D steps through the months', /\d{4} · [\d,]+ filed so far/.test(chip), chip);
+    const label = (await page.locator('.devx-play').first().textContent()) ?? '';
+    log('the play button offers Pause while it plays', /Pause/.test(label), label);
+    // The month chip sits clear of the filter pills.
+    const overlap = await page.evaluate(() => {
+      const a = document.querySelector('.devx-lapse-chip')?.getBoundingClientRect();
+      const b = document.querySelector('.devx-pills, .devx-filters')?.getBoundingClientRect();
+      return a && b ? !(a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right) : false;
+    });
+    log('the month chip does not cover the filter pills', !overlap);
+    await page.locator('.devx-play').first().click();
+    await page.locator('.devx-view.t-2d').click();
+    await page.waitForTimeout(800);
+    log('2D closes the 3D view', (await page.locator('.devx-sky').count()) === 0);
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector('.dev-map')?.dataset.pins != null, null, { timeout: 30000 });
+    await page.waitForTimeout(2500);
+    log('a visitor who chose 2D gets 2D again', (await page.locator('.devx-sky').count()) === 0);
+    log('no page errors in 3D', errors.length === 0, errors.slice(0, 3).join(' | '));
+  }
+  await ctx.close();
+}
+
 // A mid-range phone on a slow connection: Lighthouse's "Slow 4G" (150 ms, 1.6 Mbps down) and a 4x slower CPU.
 console.log('\nSlow phone (Slow 4G 1.6 Mbps / 150 ms, CPU 4x slower), gzip as GitHub Pages serves it:');
 console.log('| Market | market.json (gzip) | Market file (gzip) | Downloaded | Map ready | Full list |');
