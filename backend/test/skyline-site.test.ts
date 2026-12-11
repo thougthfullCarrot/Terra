@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockFeatures, blockHeight, blockSide, densestSpot, footprint, isReviewed, MAX_SIDE, MIN_SIDE, newlyShown, placeBlocks, riseAt, SCALE_STOPS } from '../../site/skyline.js';
+import { blockFeatures, blockHeight, blockSide, densestSpot, footprint, frameZoom, widenAt, WIDEN_MAX, isReviewed, MAX_SIDE, MIN_SIDE, newlyShown, placeBlocks, riseAt, SCALE_STOPS } from '../../site/skyline.js';
 
 type Block = { project: { id: string }; lat: number; lng: number; side: number; moved: number };
 const M_PER_DEG_LAT = 110540;
@@ -121,5 +121,22 @@ describe('the 3D time-lapse: blocks rise as they are filed', () => {
     expect(newlyShown(blocks, new Set([a, b, c]), new Set([a]))).toEqual([]);
     expect(newlyShown(blocks, null, new Set([a]))).toEqual([]);
     expect(newlyShown(blocks, new Set([a]), null)).toEqual([at(b), at(c)]);
+  });
+  it('broadens blocks as the camera pulls back, true size close in', () => {
+    expect(widenAt(15)).toBe(1);
+    expect(widenAt(14.5)).toBe(1);
+    expect(widenAt(13)).toBeGreaterThan(1);
+    expect(widenAt(13)).toBeLessThan(widenAt(12));
+    expect(widenAt(6)).toBe(WIDEN_MAX);
+  });
+
+  it('frames a tight cluster closer than a spread-out one, within zoom 12 to 14.5', () => {
+    const at = (lat: number, lng: number, cost: number) => ({ project: { cost }, lat, lng, side: 20, height: 100, moved: 0 });
+    const spot = { lat: 30, lng: -97 };
+    const tight = Array.from({ length: 16 }, (_, i) => at(30 + (i % 4) * 0.001, -97 + Math.floor(i / 4) * 0.001, 1e8));
+    const wide = Array.from({ length: 16 }, (_, i) => at(30 + (i % 4) * 0.012, -97 + Math.floor(i / 4) * 0.012, 1e8));
+    const zt = frameZoom(tight as never, spot, 700), zw = frameZoom(wide as never, spot, 700);
+    expect(zt).toBeGreaterThan(zw);
+    for (const z of [zt, zw]) { expect(z).toBeGreaterThanOrEqual(12); expect(z).toBeLessThanOrEqual(14.5); }
   });
 });
