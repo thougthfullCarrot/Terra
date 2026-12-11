@@ -168,8 +168,10 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
         { id: 'rings', type: 'circle', source: 'rings', paint: { 'circle-pitch-alignment': 'map', 'circle-pitch-scale': 'viewport', 'circle-radius': ['coalesce', ['feature-state', 'r'], 0], 'circle-opacity': 0, 'circle-stroke-width': 1.5, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-opacity': ['coalesce', ['feature-state', 'o'], 0] } },
         // Stages (skyline.js stageOf). Filed: a dashed outline on the ground under a faint ghost of the block.
         { id: 'outline', type: 'line', source: 'blocks', filter: ['==', ['get', 'stage'], 0], paint: { 'line-color': ['get', 'color'], 'line-width': 1.2, 'line-opacity': 0.85, 'line-dasharray': [2, 1.5] } },
-        // The ghost: a filed block's whole shape, and the part of a block under construction not yet built.
-        { id: 'ghost', type: 'fill-extrusion', source: 'blocks', filter: ['in', ['get', 'stage'], ['literal', [0, 2]]], paint: { 'fill-extrusion-color': ['to-color', ['get', 'glass']], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.14 } },
+        // Filed: the block in its own color, see-through, over the dashed outline.
+        { id: 'ghost', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'stage'], 0], paint: { 'fill-extrusion-color': FRESH_COLOR, 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.42 } },
+        // Under construction: a faint shell for the part not yet built.
+        { id: 'shell', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'stage'], 2], paint: { 'fill-extrusion-color': ['to-color', ['get', 'glass']], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.16 } },
         // Permitted: glass, lighter than its category and see-through.
         { id: 'glass', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'stage'], 1], paint: { 'fill-extrusion-color': ['to-color', ['get', 'glass']], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.8 } },
         // Under construction (built up to its share) and complete: solid.
@@ -206,8 +208,9 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   const height = (k = grow, part = 1) => ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'h'], 5 * k, RISE, part], 12, ['*', ['get', 'h'], 3.4 * k, RISE, part], 14, ['*', ['get', 'h'], 1.9 * k, RISE, part], 16, ['*', ['get', 'h'], k, RISE, part]];
   const setHeights = () => {
     map.setPaintProperty('ghost', 'fill-extrusion-height', height());
-    // Over a block under construction the ghost starts where the built part stops, so the two never overlap.
-    map.setPaintProperty('ghost', 'fill-extrusion-base', height(grow, ['match', ['get', 'stage'], 2, ['get', 'built'], 0]));
+    map.setPaintProperty('shell', 'fill-extrusion-height', height());
+    // The shell starts where the built part stops, so the two never overlap.
+    map.setPaintProperty('shell', 'fill-extrusion-base', height(grow, ['get', 'built']));
     map.setPaintProperty('glass', 'fill-extrusion-height', height());
     map.setPaintProperty('solid', 'fill-extrusion-height', height(grow, ['get', 'built']));
   };
@@ -331,7 +334,7 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   }
 
   const blockAt = (e) => {
-    const hit = map.queryRenderedFeatures(e.point, { layers: ['solid', 'glass', 'ghost'] })[0];
+    const hit = map.queryRenderedFeatures(e.point, { layers: ['solid', 'glass', 'ghost', 'shell'] })[0];
     return hit ? blocks[hit.properties.i] : null;
   };
   const showTip = (b, point) => {
