@@ -429,45 +429,90 @@
 
       <div id="feed">
 
-      <!-- Signed in: the welcome screen (home-view.js), at #home and right after signing in. -->
-      <section id="home-view" class="home" hidden aria-labelledby="home-title">
-        <div class="home-head">
-          <p class="eyebrow">Welcome</p>
-          <h1 id="home-title">Welcome to Terra</h1>
-          <p class="lede">Pick a place to start. Everything here is free with your account.</p>
+      <!-- Signed in: Home (home-view.js), at #home and right after signing in. Every figure is from the site's own files. -->
+      <section id="home-view" class="home hd" hidden aria-labelledby="home-title">
+        <div class="hd-top">
+          <div class="hd-hello">
+            <div>
+              <p class="hd-cap" id="home-today"></p>
+              <h1 id="home-title">Welcome back.<span>Here's what moved.</span></h1>
+              <p class="hd-lede">New filings, new roles and the events coming up across Texas. Everything here is free with your account.</p>
+            </div>
+            <ul class="hd-stats" id="home-stats" aria-label="This week"></ul>
+          </div>
+          <figure class="hd-market" id="home-market" hidden>
+            <canvas id="home-sky" role="img" aria-label=""></canvas>
+            <div class="hd-mix" id="home-mix" hidden></div>
+            <figcaption class="hd-mk-top">
+              <span><span class="hd-cap" id="home-mk-cap">Filed in the last 24 months</span><b id="home-mk-total"></b><span class="hd-mk-sub" id="home-mk-sub"></span></span>
+              <span class="hd-pills" id="home-metros" role="group" aria-label="Metro"></span>
+            </figcaption>
+            <div class="hd-mk-foot">
+              <span id="home-mk-key"></span>
+              <a class="hd-go" href="#markets&amp;tool=map" id="home-mk-open">Open the map <span aria-hidden="true">→</span></a>
+            </div>
+          </figure>
         </div>
-        <nav class="home-cards" aria-label="Terra features">
+
+        <div class="hd-mid">
+          <section class="hd-card" aria-labelledby="home-new-title">
+            <div class="hd-card-h">
+              <h2 id="home-new-title">What's new</h2>
+              <span class="hd-chips" id="home-kinds" role="group" aria-label="Show"></span>
+            </div>
+            <ul class="hd-feed" id="home-feed"></ul>
+          </section>
+          <section class="hd-card" aria-labelledby="home-roles-title">
+            <div class="hd-card-h"><h2 id="home-roles-title">Roles for you</h2><a href="#" id="home-roles-all">All roles <span aria-hidden="true">→</span></a></div>
+            <ul class="hd-roles" id="home-roles"></ul>
+            <div class="hd-track" id="home-track" hidden>
+              <div class="hd-card-h"><span class="hd-cap">Application tracker</span><a href="#tracker" id="home-tracker">Open <span aria-hidden="true">→</span></a></div>
+              <div class="hd-track-bar" id="home-track-bar" aria-hidden="true"></div>
+              <ul class="hd-track-key" id="home-track-key"></ul>
+            </div>
+          </section>
+          <section class="hd-card" aria-labelledby="home-next-title">
+            <div class="hd-card-h"><h2 id="home-next-title">Up next</h2><a href="#events" id="home-events-all">All events <span aria-hidden="true">→</span></a></div>
+            <ul class="hd-events" id="home-events-list"></ul>
+            <a class="hd-deal" href="#news&amp;view=deal" id="home-deal">
+              <span class="hd-cap">Deal of the week</span>
+              <b>One reported Texas sale, walked through step by step</b>
+              <span>Price, the cap rate and who financed it, in News <span aria-hidden="true">→</span></span>
+            </a>
+          </section>
+        </div>
+
+        <nav class="home-cards hd-places" aria-label="Terra features">
           <a class="home-card" href="#" id="home-jobs">
-            <span class="home-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4z" /><path d="M9 8V5h6v3" /></svg></span>
             <span class="home-card-title">Jobs</span>
             <span class="home-card-text">Internships and 0-2 year roles from firm career boards.</span>
             <span class="home-card-count" id="home-jobs-count" hidden></span>
+            <svg class="hd-pv" viewBox="0 0 120 90" aria-hidden="true"><path d="M0,70 L20,62 L40,66 L60,48 L80,52 L100,34 L120,30" /></svg>
           </a>
           <a class="home-card" href="#markets&amp;tool=map" id="home-map">
-            <span class="home-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg></span>
             <span class="home-card-title">Development map</span>
             <span class="home-card-text">Projects from public building records, by city and stage.</span>
+            <svg class="hd-pv" viewBox="0 0 120 90" aria-hidden="true"><path d="M10,80 V50 H22 V80 M30,80 V30 H44 V80 M52,80 V58 H64 V80 M72,80 V20 H88 V80 M96,80 V46 H108 V80" /></svg>
           </a>
           <a class="home-card" href="#news" id="home-news">
-            <span class="home-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z" /><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" /></svg></span>
             <span class="home-card-title">News</span>
             <span class="home-card-text">Headlines by city, plus Deal of the week.</span>
             <span class="home-card-count" id="home-news-count" hidden></span>
+            <svg class="hd-pv" viewBox="0 0 120 90" aria-hidden="true"><path d="M12,24 H108 M12,40 H96 M12,56 H104 M12,72 H80" /></svg>
           </a>
           <a class="home-card" href="#events" id="home-events">
-            <span class="home-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg></span>
             <span class="home-card-title">Events</span>
             <span class="home-card-text">Networking and industry events near you.</span>
             <span class="home-card-count" id="home-events-count" hidden></span>
+            <svg class="hd-pv" viewBox="0 0 120 90" aria-hidden="true"><path d="M14,20 H106 V82 H14 Z M14,38 H106 M44,20 V82 M76,20 V82 M14,60 H106" /></svg>
           </a>
         </nav>
-        <p class="home-deal"><a href="#news&amp;view=deal" id="home-deal">Deal of the week</a> <span class="muted">One reported Texas sale, walked through step by step, in News.</span></p>
         <section class="home-mine" aria-labelledby="home-mine-title">
           <h2 id="home-mine-title">Your account</h2>
           <ul class="home-links">
             <li><button type="button" class="link" id="home-profile">Profile</button></li>
             <li><a href="?saved=1" id="home-saved">Saved jobs</a></li>
-            <li id="home-tracker-item" hidden><a href="#tracker" id="home-tracker">Application tracker</a></li>
+            <li id="home-tracker-item" hidden><a href="#tracker">Application tracker</a></li>
             <li><button type="button" class="link" id="home-tour">Take the tour again</button></li>
           </ul>
         </section>
