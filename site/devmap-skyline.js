@@ -43,12 +43,14 @@ export function canUse3d() {
   return webgl;
 }
 
-const TILT = 62;
+const TILT = 56;
 const TURN = -18;
 /** A block just filed in the time-lapse glows near white, then settles into its category color. */
 const FRESH_COLOR = ['interpolate', ['linear'], ['coalesce', ['feature-state', 'fresh'], 0], 0, ['to-color', ['get', 'color']], 1, '#fbf3e8'];
 /** A rising block's share of its height (feature state, 1 once it has risen). */
 const RISE = ['coalesce', ['feature-state', 'rise'], 1];
+/** Blocks are drawn this share of their filed footprint's side. */
+const SLIM = 0.92;
 /** A category color lifted toward white, for the permitted stage's glass. */
 const glassOf = (hex) => {
   const n = parseInt(String(hex).slice(1), 16);
@@ -97,10 +99,10 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   const keyHtml =
     `<div class="sk-ruler" aria-hidden="true">${SCALE_STOPS.map(([, t, m]) => `<span><i style="height:${Math.round((m / top) * 56)}px"></i>${t}</span>`).join('')}</div>` +
     '<div class="sk-words"><b>Height is filed cost, not building height.</b>' +
-    '<span>Footprint is the filed square footage. The look shows the stage, from the filing\'s status and its estimated dates.</span>' +
+    '<span>Footprint follows the filed square footage. Pick a stage below to see only those projects, drawn to show how far along they are (from the filing\'s status and estimated dates).</span>' +
     `<span class="sk-more">${unverified ? `${unverified.toLocaleString('en-US')} with unverified locations aren't drawn. ` : ''}Crowded blocks are set apart a little; 2D has the exact spots.</span></div>`;
   key.innerHTML = keyHtml;
-  // The stages, each a switch: click one to show only that stage, click it again for all four.
+  // The stages, each a switch: click one to show only that stage in its own look, click it again for every block, solid.
   const stageBox = document.createElement('div');
   stageBox.className = 'sk-stages';
   stageBox.setAttribute('role', 'group');
@@ -114,6 +116,10 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
     stageBox.append(b);
     return b;
   });
+  const stageCap = document.createElement('span');
+  stageCap.className = 'sk-stages-cap';
+  stageCap.textContent = 'Stage · pick one to see its look';
+  stageBox.prepend(stageCap);
   key.append(stageBox);
   const reset = document.createElement('button');
   reset.type = 'button';
@@ -157,13 +163,13 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
       // A dark haze toward the horizon: far streets fade into the page instead of a flat gray plain.
       sky: { 'sky-color': '#050607', 'horizon-color': '#151821', 'fog-color': '#06070a', 'sky-horizon-blend': 0.55, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.4, 'atmosphere-blend': 0 },
       // Light from the upper left, fixed to the map, so each block has a lit face and a shaded one as it turns.
-      light: { anchor: 'map', color: '#fff6ea', intensity: 0.5, position: [1.2, 215, 38] },
+      light: { anchor: 'map', color: '#fff6ea', intensity: 0.62, position: [1.2, 215, 38] },
       layers: [
         { id: 'ground', type: 'background', paint: { 'background-color': '#06070a' } },
         // The street map, dark and cool, so the blocks carry the color.
-        { id: 'streets', type: 'raster', source: 'osm', paint: { 'raster-saturation': -1, 'raster-brightness-min': 0.02, 'raster-brightness-max': 0.26, 'raster-contrast': 0.32, 'raster-fade-duration': 0 } },
+        { id: 'streets', type: 'raster', source: 'osm', paint: { 'raster-saturation': -1, 'raster-brightness-min': 0.02, 'raster-brightness-max': 0.18, 'raster-contrast': 0.3, 'raster-fade-duration': 0 } },
         // A soft pool of each block's color on the street under it, wider for costlier filings (r in meters; pixels per meter double each zoom).
-        { id: 'pads', type: 'circle', source: 'pads', paint: { 'circle-pitch-alignment': 'map', 'circle-color': ['get', 'color'], 'circle-blur': 1, 'circle-opacity': ['*', 0.5, ['get', 'o']], 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 10, ['max', 2, ['/', ['get', 'r'], 66]], 16, ['/', ['get', 'r'], 1.03]] } },
+        { id: 'pads', type: 'circle', source: 'pads', paint: { 'circle-pitch-alignment': 'map', 'circle-color': ['get', 'color'], 'circle-blur': 1, 'circle-opacity': ['*', 0.78, ['get', 'o']], 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 10, ['max', 3, ['/', ['get', 'r'], 50]], 16, ['/', ['get', 'r'], 0.8]] } },
         // Time-lapse: a ring spreads on the ground where a big new filing breaks through.
         { id: 'rings', type: 'circle', source: 'rings', paint: { 'circle-pitch-alignment': 'map', 'circle-pitch-scale': 'viewport', 'circle-radius': ['coalesce', ['feature-state', 'r'], 0], 'circle-opacity': 0, 'circle-stroke-width': 1.5, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-opacity': ['coalesce', ['feature-state', 'o'], 0] } },
         // Stages (skyline.js stageOf). Filed: a dashed outline on the ground under a faint ghost of the block.
@@ -205,7 +211,7 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   let raf = 0;
   // Zoomed far out, blocks stand taller so they still read; every block by the same factor, so the comparison holds.
   // `part` scales a block to how much of it is built (the solid layer); the ghost and glass stand at full height.
-  const height = (k = grow, part = 1) => ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'h'], 5 * k, RISE, part], 12, ['*', ['get', 'h'], 3.4 * k, RISE, part], 14, ['*', ['get', 'h'], 1.9 * k, RISE, part], 16, ['*', ['get', 'h'], k, RISE, part]];
+  const height = (k = grow, part = 1) => ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'h'], 7 * k, RISE, part], 12, ['*', ['get', 'h'], 4.6 * k, RISE, part], 14, ['*', ['get', 'h'], 2.6 * k, RISE, part], 16, ['*', ['get', 'h'], 1.35 * k, RISE, part]];
   const setHeights = () => {
     map.setPaintProperty('ghost', 'fill-extrusion-height', height());
     map.setPaintProperty('shell', 'fill-extrusion-height', height());
@@ -287,18 +293,23 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   /** The one stage shown alone, or -1 for all four. */
   let onlyStage = -1;
   const data = () => {
-    const all = blockFeatures(blocks, shownIds, colorOf, widen);
+    // Slimmer than the filed footprint, so a cluster reads as towers rather than boxes.
+    const all = blockFeatures(blocks, shownIds, colorOf, widen * SLIM);
     const counts = [0, 0, 0, 0];
     for (const f of all.features) {
       counts[f.properties.stage]++;
       f.properties.glass = glassOf(f.properties.color);
     }
-    const fc = onlyStage < 0 ? all : { type: 'FeatureCollection', features: all.features.filter((f) => f.properties.stage === onlyStage) };
+    // Every block solid in its own color until a stage is picked; then that stage alone, in its stage's look.
+    const fc =
+      onlyStage < 0
+        ? { type: 'FeatureCollection', features: all.features.map((f) => ({ ...f, properties: { ...f.properties, stage: 3, built: 1 } })) }
+        : { type: 'FeatureCollection', features: all.features.filter((f) => f.properties.stage === onlyStage) };
     map.getSource('blocks').setData(fc);
     map.getSource('pads').setData(pads(fc));
     stageButtons.forEach((b, n) => {
       b.querySelector('.sk-st-n').textContent = counts[n].toLocaleString('en-US');
-      b.setAttribute('aria-label', `${STAGES[n][1]}: ${counts[n].toLocaleString('en-US')} shown. ${STAGES[n][2]}.`);
+      b.setAttribute('aria-label', `${STAGES[n][1]}: ${counts[n].toLocaleString('en-US')}. Show only these, ${STAGES[n][2].toLowerCase()}.`);
       b.setAttribute('aria-pressed', String(onlyStage === n));
       b.classList.toggle('off', onlyStage >= 0 && onlyStage !== n);
     });
