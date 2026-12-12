@@ -85,13 +85,9 @@ const mPerDegLng = (lat) => 111320 * Math.cos((lat * Math.PI) / 180);
  * the nearest open ground. Projects without a verified location (approximate)
  * are left out: a block claims a site, which a ZIP-code area can't.
  *
- * With `pack`, each metro's blocks are instead drawn in toward its center,
- * each on its own side of town, so the 3D view reads as one dense skyline
- * like the Home card's; 2D keeps the exact spots.
- *
  * Returns [{ project, lat, lng, side, height, moved }], moved in meters.
  */
-export function placeBlocks(projects, { pack = false } = {}) {
+export function placeBlocks(projects) {
   const located = projects.filter((p) => p && p.lat != null && p.lng != null && !p.approximate);
   if (!located.length) return [];
   const lat0 = located.reduce((s, p) => s + p.lat, 0) / located.length;
@@ -110,63 +106,6 @@ export function placeBlocks(projects, { pack = false } = {}) {
     return true;
   };
   const out = [];
-  const put = (project, side, x, y, x0, y0) => {
-    const key = cellKey(x, y);
-    if (!grid.has(key)) grid.set(key, []);
-    grid.get(key).push({ x, y, r: side * 0.71 + GAP / 2 });
-    out.push({ project, lat: lat0 + y / M_PER_DEG_LAT, lng: lng0 + x / kx, side, height: blockHeight(project.cost), moved: Math.round(Math.hypot(x - x0, y - y0)) });
-  };
-  if (pack) {
-    // Per metro (its `city`), nearest the cost-weighted center first: each block walks out from the
-    // center along its own direction to the first open ground. The core stays the core and the north
-    // side stays north, with the empty miles between sites taken out.
-    const groups = new Map();
-    for (const p of located) {
-      const k = p.city || p.place || '';
-      if (!groups.has(k)) groups.set(k, []);
-      groups.get(k).push(p);
-    }
-    const TURNS = [0, 0.1, -0.1, 0.2, -0.2, 0.32, -0.32];
-    for (const list of groups.values()) {
-      let w = 0;
-      let cx = 0;
-      let cy = 0;
-      const pts = list.map((project) => {
-        const x = (project.lng - lng0) * kx;
-        const y = (project.lat - lat0) * M_PER_DEG_LAT;
-        const c = project.cost > 0 ? project.cost : 1;
-        w += c;
-        cx += x * c;
-        cy += y * c;
-        return { project, x, y };
-      });
-      cx /= w;
-      cy /= w;
-      for (const t of pts) t.d = Math.hypot(t.x - cx, t.y - cy);
-      pts.sort((a, b) => a.d - b.d || (b.project.cost ?? 0) - (a.project.cost ?? 0) || String(a.project.id).localeCompare(String(b.project.id)));
-      let filled = 0;
-      pts.forEach((t, i) => {
-        const side = blockSide(t.project.squareFeet, t.project.cost);
-        const r = side * 0.71 + GAP / 2;
-        // A project right at the center has no direction of its own: a golden-angle turn spreads those out.
-        const a0 = t.d > 1 ? Math.atan2(t.y - cy, t.x - cx) : i * 2.399963;
-        let x = cx;
-        let y = cy;
-        // Inside the disk the blocks before it already fill, there is no open ground worth walking through.
-        const from = Math.max(0, Math.sqrt(filled / Math.PI) * 0.75 - r);
-        filled += (2 * r) ** 2;
-        walk: for (let rr = from; rr < 60000; rr += Math.max(10, r / 2)) {
-          for (const turn of rr > 0 ? TURNS : [0]) {
-            x = cx + Math.cos(a0 + turn) * rr;
-            y = cy + Math.sin(a0 + turn) * rr;
-            if (fits(x, y, r)) break walk;
-          }
-        }
-        put(t.project, side, x, y, t.x, t.y);
-      });
-    }
-    return out;
-  }
   for (const project of order) {
     const side = blockSide(project.squareFeet, project.cost);
     // The circle around the square, plus half the gap on each side.
@@ -182,11 +121,13 @@ export function placeBlocks(projects, { pack = false } = {}) {
       x = x0 + Math.cos(a) * d;
       y = y0 + Math.sin(a) * d;
     }
-    put(project, side, x, y, x0, y0);
+    const key = cellKey(x, y);
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push({ x, y, r });
+    out.push({ project, lat: lat0 + y / M_PER_DEG_LAT, lng: lng0 + x / kx, side, height: blockHeight(project.cost), moved: Math.round(Math.hypot(x - x0, y - y0)) });
   }
   return out;
 }
-
 
 /** A block's footprint: a closed ring of [lng, lat] around its center. */
 export function footprint(block) {
