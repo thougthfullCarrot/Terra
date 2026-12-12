@@ -38,7 +38,7 @@ export function blockSide(squareFeet: number | null | undefined, cost?: number |
 export const STAGES: [string, string, string][];
 export function stageOf(project: SkylineProject | null | undefined, now?: number): { stage: 0 | 1 | 2 | 3; built: number };
 export function isReviewed(project: SkylineProject | null | undefined): boolean;
-export function placeBlocks<P extends SkylineProject>(projects: P[], options?: { pack?: boolean }): Block<P>[];
+export function placeBlocks<P extends SkylineProject>(projects: P[]): Block<P>[];
 export function footprint(block: Pick<Block, 'lat' | 'lng' | 'side'>): Array<[number, number]>;
 export const WIDEN_MAX: number;
 export function frameZoom(blocks: Block[], spot: { lat: number; lng: number }, shortSide: number): number;
