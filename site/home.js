@@ -23,10 +23,20 @@ export function pickMetro(homeCity, byCity) {
   return rows.find((r) => r.city === homeCity)?.city ?? rows[0]?.city ?? '';
 }
 
-/** The metro switches: the four biggest by filed cost, plus the picked one when it is not among them. */
+/** Texas' five big metros: always offered on Home when filed.json has them. */
+export const BIG_METROS = ['Houston', 'Dallas', 'Fort Worth', 'Austin', 'San Antonio'];
+
+/**
+ * The metro switches, in filed.json's order: the big metros it has, topped up
+ * with the next biggest to at least `count`, plus the picked one when it is
+ * not among them.
+ */
 export function metroChoices(byCity, picked, count = 4) {
-  const top = (byCity ?? []).slice(0, count).map((r) => r.city);
-  return picked && !top.includes(picked) && (byCity ?? []).some((r) => r.city === picked) ? [...top, picked] : top;
+  const rows = (byCity ?? []).map((r) => r.city);
+  const top = rows.filter((c) => BIG_METROS.includes(c));
+  for (const c of rows) if (top.length < count && !top.includes(c)) top.push(c);
+  const ordered = rows.filter((c) => top.includes(c));
+  return picked && !ordered.includes(picked) && rows.includes(picked) ? [...ordered, picked] : ordered;
 }
 
 /** "2h", "3d", or "Dec 3" past a week; '' for a missing or bad date. */
