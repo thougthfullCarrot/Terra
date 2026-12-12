@@ -15164,8 +15164,8 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 .hd-mk-top > * { pointer-events: auto; }
 .hd-mk-top b { display: block; margin-top: 6px; font: 800 34px/1 var(--hd-display); font-stretch: 118%; font-variant-numeric: tabular-nums; color: var(--ink); }
 .hd-mk-sub { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
-.hd-pills { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 240px; }
-.hd-pill { height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--line); background: rgb(5 6 7 / 0.6); cursor: pointer; font: 600 11px var(--hd-display); font-stretch: 112%; letter-spacing: 0.1em; text-transform: uppercase; color: rgb(240 240 250 / 0.65); transition: background 0.25s, color 0.25s, border-color 0.25s; }
+.hd-pills { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 250px; }
+.hd-pill { height: 28px; padding: 0 8px; border-radius: 14px; border: 1px solid var(--line); background: rgb(5 6 7 / 0.6); cursor: pointer; font: 600 11px var(--hd-display); font-stretch: 112%; letter-spacing: 0.06em; text-transform: uppercase; color: rgb(240 240 250 / 0.65); transition: background 0.25s, color 0.25s, border-color 0.25s; }
 .hd-pill:hover { color: var(--ink); border-color: rgb(240 240 250 / 0.3); }
 .hd-pill[aria-pressed='true'] { background: var(--ink); color: #0b0b0f; border-color: var(--ink); }
 .hd-mk-foot { position: absolute; left: 18px; right: 18px; bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); pointer-events: none; }

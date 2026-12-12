@@ -20,9 +20,14 @@ describe('Home metro', () => {
     expect(pickMetro('Midland', byCity)).toBe('Houston');
     expect(pickMetro(null, [])).toBe('');
   });
-  it('offers the four biggest metros, plus the picked one', () => {
+  it('offers the big metros it has, topped up to four, plus the picked one', () => {
     expect(metroChoices(byCity, 'Dallas')).toEqual(['Houston', 'Dallas', 'Austin', 'San Antonio']);
     expect(metroChoices(byCity, 'Lubbock')).toEqual(['Houston', 'Dallas', 'Austin', 'San Antonio', 'Lubbock']);
+  });
+  it('always offers San Antonio and the other big metros, even outside the four biggest', () => {
+    const rows = [{ city: 'Dallas' }, { city: 'Austin' }, { city: 'Fort Worth' }, { city: 'Houston' }, { city: 'Lubbock' }, { city: 'San Antonio' }];
+    expect(metroChoices(rows, 'Austin')).toEqual(['Dallas', 'Austin', 'Fort Worth', 'Houston', 'San Antonio']);
+    expect(metroChoices([{ city: 'Lubbock' }, { city: 'Houston' }, { city: 'Midland' }], 'Houston')).toEqual(['Lubbock', 'Houston', 'Midland']);
   });
 });
 

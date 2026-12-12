@@ -2,6 +2,7 @@
 export function countLabel(n: number | null | undefined, noun: string, suffix?: string): string;
 export function homeDate(now?: Date): string;
 export function pickMetro(homeCity: string | null | undefined, byCity: { city: string }[] | null | undefined): string;
+export const BIG_METROS: string[];
 export function metroChoices(byCity: { city: string }[] | null | undefined, picked: string, count?: number): string[];
 export function timeAgo(iso: string | null | undefined, now?: Date): string;
 export function daysSince(iso: string | null | undefined, now?: Date): number | null;
