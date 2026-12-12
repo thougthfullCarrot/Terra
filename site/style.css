@@ -14139,7 +14139,7 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 #gate.hz-hero { align-content: center; padding-bottom: 96px; background: radial-gradient(1200px 700px at 72% 58%, #0d0f14 0%, #050607 70%); }
 #gate.hz-hero::before { background: linear-gradient(90deg, rgb(5 6 7 / 0.72) 0%, rgb(5 6 7 / 0) 44%); }
 #gate.hz-hero .hero-copy { max-width: min(600px, 100%); gap: 24px; }
-#gate.hz-hero h1 { max-width: 12ch; font-size: clamp(34px, 4.9vw, 78px); }
+#gate.hz-hero h1 { max-width: 12ch; }
 #gate.hz-hero h1 em { white-space: normal; }
 #gate.hz-hero .live-pill,
 #gate.hz-hero .hero-panel { display: none !important; }
@@ -14207,7 +14207,8 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 /* ---- Landing, below the hero (#welcome), in the Horizon look: wide
    uppercase headings, hairline rules instead of rounded cards, square
    tabs with a solid off-white pick. Copy and behaviour are unchanged. ---- */
-#gate.hz-hero h1 { font-size: clamp(44px, 5vw, 88px); }
+/* Desktop: small enough that DEVELOPMENT, the longest word, stays in the copy column and the slab keeps its room. */
+#gate.hz-hero h1 { font-size: clamp(34px, 4.1vw, 66px); }
 /* Phone: the longest headline word ("DEVELOPMENT") must fit a 320px screen,
    so the size follows the viewport width instead of a 44px floor. */
 @media (max-width: 760px) {

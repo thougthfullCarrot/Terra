@@ -129,7 +129,11 @@ export function startHeroSlab() {
       const bottom = copy ? copy.top - box.top - 8 : H * 0.45;
       room = { x0: 12, x1: W - 12, cy: (top + bottom) / 2, w: Math.min(W - 24, (bottom - top) * 1.5), h: bottom - top };
     } else {
-      const x0 = Math.max(copy.right - box.left + 24, W * 0.46);
+      // The headline's longest word can run past its box when the wide font loads, so measure the text itself.
+      const h1 = gate.querySelector('h1');
+      let right = copy.right;
+      if (h1) { const rg = document.createRange(); rg.selectNodeContents(h1); right = Math.max(right, rg.getBoundingClientRect().right); }
+      const x0 = Math.max(right - box.left + 32, W * 0.46);
       // Above the filed total (or the old stats row), so the columns never stand on the figures.
       const under = !read.hidden ? read.getBoundingClientRect() : gate.querySelector('.hero-stats')?.getBoundingClientRect();
       const bottom = under && under.height ? Math.min(H - 40, under.top - box.top - 12) : H - 40;
@@ -618,6 +622,8 @@ export function startHeroSlab() {
   });
 
   new ResizeObserver(resize).observe(gate);
+  // The headline widens when its web font arrives; measure the room again then.
+  document.fonts?.ready.then(resize);
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([e]) => {
       onScreen = e.isIntersecting;
