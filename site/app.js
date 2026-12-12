@@ -9,6 +9,8 @@ import { isConfigured } from './access.js';
 import {
   CLEAR_FILTERS,
   FILTERS,
+  checkedLabel,
+  checkedNote,
   daysBetween,
   deadlineLabel,
   facet,
@@ -97,6 +99,43 @@ const RECHECK_MS = 10 * 60 * 1000;
 
 function setRefetch(fn) {
   refetch = fn;
+}
+
+/** account.js: the member's daily job alerts (plan, turnOn), or null when signed out or alerts are unavailable. */
+let alerts = null;
+let alertBusy = false;
+function setAlerts(next) {
+  alerts = next;
+  drawAlertMe();
+}
+
+/**
+ * "Email me new roles in Houston": turns on (or widens) the daily job alert
+ * for the shown city and role type. Hidden when the alerts can't filter on
+ * what's shown, or no member is signed in.
+ */
+function drawAlertMe() {
+  const button = $('alert-me');
+  if (!button) return;
+  const plan = alerts?.plan({ city: state.city, kind: state.kind });
+  button.hidden = !plan?.offer || Boolean(state.saved || state.q || state.firm || state.role);
+  if (button.hidden) return;
+  const what = [plan.kind ? `${plan.kind.toLowerCase()} roles` : 'roles', plan.city ? `in ${plan.city}` : ''].filter(Boolean).join(' ');
+  button.classList.toggle('on', plan.covered);
+  button.disabled = alertBusy;
+  button.querySelector('span').textContent = plan.covered ? `Emailing new ${what} each morning` : `Email me new ${what}`;
+  button.title = plan.covered ? `Daily job alerts go to ${alerts.email}. Change them in your profile.` : `Turns on a daily email to ${alerts.email} with new ${what}.`;
+}
+
+async function alertMe() {
+  if (!alerts || alertBusy) return;
+  const plan = alerts.plan({ city: state.city, kind: state.kind });
+  if (plan.covered) return alerts.openProfile();
+  alertBusy = true;
+  drawAlertMe();
+  await alerts.turnOn({ city: state.city, kind: state.kind });
+  alertBusy = false;
+  drawAlertMe();
 }
 
 function showFeed(next, { background = false } = {}) {
@@ -282,6 +321,7 @@ function bind() {
     for (const key of SELECT_FILTERS) $(key).value = '';
   });
   $('saved-toggle').addEventListener('click', () => update({ saved: !state.saved }));
+  $('alert-me').addEventListener('click', alertMe);
   $('hidden-toggle').addEventListener('click', () => {
     const count = hiddenJobs.size;
     hiddenJobs = new Set();
@@ -352,6 +392,7 @@ function render() {
     strong ? ` · ${strong} best ${strong === 1 ? 'match' : 'matches'} for you` : ''
   }`;
   $('clear').hidden = !filtered;
+  drawAlertMe();
   countText($('jobs-total'), $('jobs-total').textContent, String(shown.length));
   $('tab-jobs-count').textContent = String(jobs.length);
   setHomeJobs(jobs.length, jobs);
@@ -538,6 +579,15 @@ function card(job, now, index) {
   fillChips(node.querySelector('.chips'), job);
 
   node.querySelector('.new-tag').hidden = !isNew(job.postedAt, now);
+  const checked = checkedLabel(job, now);
+  const checkedNode = node.querySelector('.checked');
+  if (checked) {
+    checkedNode.hidden = false;
+    checkedNode.textContent = checked;
+    checkedNode.title = checkedNote(job);
+  } else {
+    checkedNode.remove();
+  }
   const posted = node.querySelector('.posted');
   posted.textContent = postedLabel(job.postedAt, now);
   // Its board could not be read this build: say when it was last confirmed open.
@@ -855,6 +905,8 @@ function openPanel(job, { auto = false } = {}) {
   const datesNode = $('jp-dates');
   datesNode.replaceChildren();
   if (isNew(job.postedAt, now)) datesNode.append(el('span', 'new-tag', 'New'));
+  const checked = checkedLabel(job, now);
+  if (checked) datesNode.append(el('span', 'checked', checked));
   datesNode.append(el('span', '', dates[0]));
   if (deadline) datesNode.append(el('span', `deadline${deadline.urgent ? ' urgent' : ''}`, deadline.text));
 
@@ -866,7 +918,12 @@ function openPanel(job, { auto = false } = {}) {
       return li;
     })
   );
-  $('jp-flags').hidden = !flags.length;
+  if (checked) {
+    const li = el('li', 'job-flag checked');
+    li.append(el('strong', '', 'Still on the firm\'s board.'), ' ', checkedNote(job));
+    $('jp-flags').prepend(li);
+  }
+  $('jp-flags').hidden = !flags.length && !checked;
 
   drawFacts(job, now);
   const match = scores.get(job.id);
@@ -1161,7 +1218,7 @@ if (isConfigured(CONFIG)) {
   $('meta').textContent = '';
   $('feed').hidden = true;
   import('./account.js')
-    .then(({ startAccounts }) => startAccounts({ showFeed, hideFeed, setProfile, setMarketLoader, setTracker, setRefetch }))
+    .then(({ startAccounts }) => startAccounts({ showFeed, hideFeed, setProfile, setMarketLoader, setTracker, setRefetch, setAlerts }))
     .catch((error) => showState(`Couldn't start sign-in. ${error instanceof Error ? error.message : ''}`.trim(), true));
 } else {
   setMarketLoader(loadMarketFile);

@@ -28,3 +28,15 @@ export function skylineBlocks(
   colorOf: (p: any) => string,
   count?: number
 ): { x: number; y: number; h: number; s: number; color: string; project: any }[];
+export const VISIT_GAP: number;
+export function nextVisit(stored: { last?: unknown; at?: unknown } | null | undefined, now?: number): { last: number | null; at: number };
+export function sinceLabel(last: number | null | undefined, now?: number): string;
+export function newSince(input: {
+  projects?: any[];
+  jobs?: { postedAt?: string }[];
+  headlines?: { publishedAt?: string }[];
+  metro?: string;
+  last?: number | null;
+  now?: number;
+}): { filings: number; filedCost: number; roles: number; headlines: number; from: number };
+export function slotDay(k: number, days?: number, now?: Date): string;

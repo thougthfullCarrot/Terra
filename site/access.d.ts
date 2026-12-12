@@ -56,3 +56,7 @@ export interface AlertRow {
   alert_min_match: number;
 }
 export function alertRow(values: AlertValues): AlertRow;
+export function alertPlan(
+  current: { email_alerts?: boolean; alert_cities?: string[] | null; alert_kinds?: string[] | null; alert_min_match?: number | null } | null | undefined,
+  filters?: { city?: string; kind?: string }
+): { offer: boolean; covered: boolean; city: string; kind: string; next: { emailAlerts: boolean; alertCities: string[]; alertKinds: string[]; goodMatchesOnly: boolean } };

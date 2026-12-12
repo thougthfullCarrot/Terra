@@ -9,7 +9,7 @@
 import { filterEvents, dateParts, zoneOf } from './events.js';
 import { filterHeadlines } from './news.js';
 import { categoryList, projectCategory } from './market.js';
-import { countLabel, daysSince, homeDate, homeFeed, metroChoices, perDay, pickMetro, rolesFor, shortMoney, skylineBlocks, timeAgo } from './home.js';
+import { countLabel, daysSince, homeDate, homeFeed, metroChoices, newSince, nextVisit, perDay, pickMetro, rolesFor, shortMoney, sinceLabel, skylineBlocks, slotDay, timeAgo } from './home.js';
 import { trackerOn, trackedRows } from './tracker-view.js';
 import { groupByStage } from './tracker.js';
 import { marketSnapshot, showSection } from './markets-view.js';
@@ -38,6 +38,8 @@ let loading = null;
 let metro = '';
 let kind = 'all';
 let sky = null;
+let visit = null;
+const VISIT_KEY = 'terra-home-visit';
 
 /** Whether the hash opens Home (markets-view.js asks). */
 export function homeOpen(hash = location.hash) {
@@ -95,6 +97,29 @@ export function startHome(next = {}) {
   draw();
 }
 
+/** This visit's record: the end of the last one, read once per page and kept up to date as the member leaves. */
+function lookVisit() {
+  if (visit) return visit;
+  let stored = null;
+  try {
+    stored = JSON.parse(localStorage.getItem(VISIT_KEY) ?? 'null');
+  } catch {
+    stored = null;
+  }
+  visit = nextVisit(stored);
+  const save = () => {
+    try {
+      localStorage.setItem(VISIT_KEY, JSON.stringify({ last: visit.last, at: Date.now() }));
+    } catch {
+      // Private browsing or storage off: every visit counts the past week.
+    }
+  };
+  save();
+  window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && save());
+  return visit;
+}
+
 function draw() {
   // markets-view.js shows and hides the section itself; this fills it in.
   if (!homeOpen() || !account) {
@@ -116,6 +141,7 @@ function draw() {
     return;
   }
   drawStats();
+  drawSince();
   drawMarket();
   drawFeed();
   drawRoles();
@@ -150,12 +176,12 @@ function drawStats() {
   if (jobs.length) {
     const days = perDay(jobs.map((j) => j.postedAt));
     const week = days.slice(-7).reduce((a, b) => a + b, 0);
-    stats.push({ cap: 'Open roles', value: jobs.length.toLocaleString('en-US'), note: week ? `${week} posted in the last 7 days` : 'Across Texas', line: days, color: ROLE_COLOR, href: '#' });
+    stats.push({ cap: 'Open roles', value: jobs.length.toLocaleString('en-US'), note: week ? `${week} posted in the last 7 days` : 'Across Texas', line: days, verb: 'posted on', color: ROLE_COLOR, href: '#' });
   }
   const headlines = files.news ? filterHeadlines(files.news, { city: metro }) : [];
   if (headlines.length) {
     const days = perDay(headlines.map((h) => h.publishedAt));
-    stats.push({ cap: 'Headlines', value: headlines.length.toLocaleString('en-US'), note: `About ${metro}, latest update`, line: days, color: '#6874c8', href: '#news' });
+    stats.push({ cap: 'Headlines', value: headlines.length.toLocaleString('en-US'), note: `About ${metro}, latest update`, line: days, verb: 'published on', color: '#6874c8', href: '#news' });
   }
   const all = upcoming();
   if (all.length) {
@@ -169,11 +195,103 @@ function drawStats() {
       const a = el('a', 'hd-stat');
       a.href = s.href;
       a.append(el('span', 'hd-cap', s.cap), el('b', '', s.value), el('span', 'hd-stat-note', s.note));
-      if (s.line?.some((v) => v > 0)) a.append(spark(s.line, s.color, i));
+      if (s.line?.some((v) => v > 0)) {
+        const wrap = el('span', 'hd-spark-wrap');
+        wrap.append(spark(s.line, s.color, i), el('i', 'hd-spark-guide'), el('i', 'hd-spark-dot'));
+        wrap.style.setProperty('--c', s.color);
+        a.append(wrap);
+        scrubbable(a, s, wrap);
+      }
       li.append(a);
       return li;
     })
   );
+}
+
+// ---- Since you were here: what's new since the last visit, under the welcome.
+function drawSince() {
+  const { last } = lookVisit();
+  const headlines = files.news ? filterHeadlines(files.news, { city: metro }) : [];
+  const n = newSince({ projects: files.projects, jobs, headlines, metro, last });
+  const chips = [];
+  if (n.filings) chips.push({ n: n.filings, text: `new ${n.filings === 1 ? 'filing' : 'filings'} in ${metro}`, extra: shortMoney(n.filedCost), href: `#markets&tool=map&city=${encodeURIComponent(metro)}` });
+  if (n.roles) chips.push({ n: n.roles, text: `new ${n.roles === 1 ? 'role' : 'roles'}`, href: '#' });
+  if (n.headlines) chips.push({ n: n.headlines, text: n.headlines === 1 ? 'headline' : 'headlines', href: '#news' });
+  const label = sinceLabel(last);
+  if (!changed('since', JSON.stringify([label, chips]))) return;
+  const box = $('home-since');
+  const head = el('span', 'hd-cap hd-since-cap', label.replace(/^./, (c) => c.toUpperCase()));
+  if (!chips.length) {
+    box.replaceChildren(head, el('span', 'hd-since-quiet', 'Nothing new yet. New filings and roles land each morning.'));
+    return;
+  }
+  box.replaceChildren(
+    head,
+    ...chips.map((c, i) => {
+      const a = el('a', 'hd-since-chip');
+      a.href = c.href;
+      const b = el('b', '', '0');
+      a.append(b, ` ${c.text}`);
+      if (c.extra) a.append(el('span', 'hd-since-extra', c.extra));
+      roll(b, c.n, 0, 500 + i * 120);
+      return a;
+    })
+  );
+}
+
+/** Rolls a number from `from` to `to` (a quick count, never scrambled digits); instant with reduced motion. */
+function roll(node, to, from = Number(String(node.textContent).replace(/[^0-9.-]/g, '')) || 0, ms = 320) {
+  cancelAnimationFrame(node._roll ?? 0);
+  if (reduced() || from === to) {
+    node.textContent = to.toLocaleString('en-US');
+    return;
+  }
+  const start = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - start) / ms);
+    const e = 1 - Math.pow(1 - k, 3);
+    node.textContent = Math.round(from + (to - from) * e).toLocaleString('en-US');
+    if (k < 1) node._roll = requestAnimationFrame(step);
+  };
+  node._roll = requestAnimationFrame(step);
+}
+
+/**
+ * Drag or hover along a stat's line to read each day: the big number rolls to
+ * that day's count and the note names the day; leaving rolls back.
+ */
+function scrubbable(a, s, wrap) {
+  const big = a.querySelector('b');
+  const note = a.querySelector('.hd-stat-note');
+  const total = Number(String(s.value).replace(/[^0-9.-]/g, '')) || 0;
+  const guide = wrap.querySelector('.hd-spark-guide');
+  const dot = wrap.querySelector('.hd-spark-dot');
+  const n = s.line.length;
+  const max = Math.max(...s.line, 1);
+  let at = -1;
+  const show = (k) => {
+    if (k === at) return;
+    at = k;
+    const x = (k / (n - 1)) * 100;
+    guide.style.left = dot.style.left = `${x}%`;
+    dot.style.top = `${((32 - (s.line[k] / max) * 28) / 34) * 100}%`;
+    wrap.classList.add('on');
+    roll(big, s.line[k]);
+    note.textContent = `${s.verb} ${slotDay(k, n)}`;
+  };
+  const hide = () => {
+    if (at < 0) return;
+    at = -1;
+    wrap.classList.remove('on');
+    roll(big, total);
+    note.textContent = s.note;
+  };
+  wrap.addEventListener('pointermove', (e) => {
+    const r = wrap.getBoundingClientRect();
+    show(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width) * (n - 1)))));
+  });
+  wrap.addEventListener('pointerleave', hide);
+  wrap.addEventListener('pointercancel', hide);
 }
 
 function spark(values, color, i) {

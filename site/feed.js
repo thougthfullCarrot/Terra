@@ -132,6 +132,28 @@ export function postedLabel(postedAt, now = new Date()) {
   return `Posted ${days} days ago`;
 }
 
+/** How often the site rereads every firm's job board (site.yml runs every two hours). */
+export const CHECK_HOURS = 2;
+
+/**
+ * "Checked 3h ago" for a listing read from the firm's own job board on a
+ * recent build, or '' when there is nothing to vouch for: a listing from a
+ * job search site (Adzuna, USAJOBS), one kept from an earlier check because
+ * its board did not answer, or one last checked more than a day ago.
+ */
+export function checkedLabel(job, now = new Date()) {
+  if (!job || job.via || job.retained || !job.verifiedAt) return '';
+  const ms = now.getTime() - Date.parse(job.verifiedAt);
+  if (!Number.isFinite(ms) || ms < -3_600_000 || ms > 26 * 3_600_000) return '';
+  if (ms < 3_600_000) return 'Checked within the hour';
+  return `Checked ${Math.round(ms / 3_600_000)}h ago`;
+}
+
+/** What the check means, for the badge's title and the job panel. */
+export function checkedNote(job) {
+  return `Terra reads ${job?.firm || 'the firm'}'s own job board every ${CHECK_HOURS} hours and takes a listing down once the firm does. This one was still up at the last check.`;
+}
+
 const DISPLAY_DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 /** { text, urgent } for a YYYY-MM-DD deadline, or null when there is none. */

@@ -437,6 +437,7 @@
               <p class="hd-cap" id="home-today"></p>
               <h1 id="home-title">Welcome back.<span>Here's what moved.</span></h1>
               <p class="hd-lede">New filings, new roles and the events coming up across Texas. Everything here is free with your account.</p>
+              <p class="hd-since" id="home-since" aria-live="polite"></p>
             </div>
             <ul class="hd-stats" id="home-stats" aria-label="This week"></ul>
           </div>
@@ -568,6 +569,10 @@
       <div class="summary">
         <p id="count" aria-live="polite"></p>
         <div class="summary-actions">
+          <button type="button" id="alert-me" class="alert-me" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" /></svg>
+            <span></span>
+          </button>
           <div class="seg sort-seg" id="sort-seg" role="group" aria-label="Sort"></div>
           <button type="button" id="hidden-toggle" class="link" hidden></button>
           <button type="button" id="saved-toggle" class="toggle" aria-pressed="false">
@@ -814,7 +819,7 @@
         <ul class="chips"></ul>
         <div class="card-foot">
           <p class="dates">
-            <span class="new-tag" hidden>New</span><span class="posted"></span><span class="deadline"></span
+            <span class="new-tag" hidden>New</span><span class="checked" hidden></span><span class="posted"></span><span class="deadline"></span
             ><span class="job-flag" hidden></span><span class="score"></span>
             <a class="via" href="https://www.adzuna.com" target="_blank" rel="noopener noreferrer">Jobs by Adzuna</a>
           </p>
