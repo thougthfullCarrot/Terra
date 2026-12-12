@@ -30,6 +30,8 @@ const CRANE = [0.91, 0.77, 0.38];
 
 /** Blocks under construction at least this tall (meters of filed-cost height) carry a crane. */
 export const CRANE_MIN_HEIGHT = 60;
+/** The zoom from which cranes turn. */
+const CRANE_TURN_ZOOM = 12.5;
 
 /**
  * Builds the line vertices for blocks of one stage, or each in its own stage (`stage` null). `features` are the map's block features (a
@@ -284,12 +286,14 @@ export function stageLinesLayer(ml, { id = 'stage-lines', heightScale = () => 1,
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (count) draw(buf, count, m, k);
       if (cranes.length) {
-        const v = craneLines(cranes, reduced ? 0 : performance.now());
+        // Cranes turn only close enough in to see them, so the zoomed-out map isn't redrawn every frame.
+        const turning = !reduced && mapRef.getZoom() >= CRANE_TURN_ZOOM;
+        const v = craneLines(cranes, turning ? performance.now() : 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, craneBuf);
         gl.bufferData(gl.ARRAY_BUFFER, v, gl.DYNAMIC_DRAW);
         // The mast stretches with the towers' zoom multiplier; the jib swings level at its top.
         draw(craneBuf, v.length / 7, m, k);
-        if (!reduced) mapRef.triggerRepaint();
+        if (turning) mapRef.triggerRepaint();
       }
     },
     /** The blocks to draw details for, all of one stage or each in its own (stage null); null clears. */
