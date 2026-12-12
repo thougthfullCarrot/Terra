@@ -66,3 +66,6 @@ export function updatedLabel(generatedAt: string, now?: Date): string;
 export function safeUrl(url: string): string | null;
 export function readQuery(search: string): QueryState;
 export function writeQuery(state: Partial<QueryState>): string;
+export const CHECK_HOURS: number;
+export function checkedLabel(job: { via?: string | null; retained?: boolean; verifiedAt?: string } | null | undefined, now?: Date): string;
+export function checkedNote(job: { firm?: string } | null | undefined): string;

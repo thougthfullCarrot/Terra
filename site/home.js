@@ -140,3 +140,72 @@ export function skylineBlocks(projects, metro, colorOf, count = 120) {
     return { x: X, y: Y, h: 4 + Math.sqrt(p.cost / max) * 76, s: Math.max(3, Math.min(11, 3 + Math.sqrt(p.cost / 1e8) * 2.2)), color: colorOf(p), project: p };
   });
 }
+
+/** A gap this long between two looks at the site starts a new visit. */
+export const VISIT_GAP = 30 * 60_000;
+
+/**
+ * The visit record to keep, from the stored one: { last, at } in ms, where
+ * `at` is the latest look and `last` the end of the visit before. A look
+ * within VISIT_GAP of the latest one is the same visit, so `last` holds.
+ */
+export function nextVisit(stored, now = Date.now()) {
+  const at = Number(stored?.at);
+  const last = Number(stored?.last);
+  if (!Number.isFinite(at) || at <= 0) return { last: null, at: now };
+  if (now - at > VISIT_GAP) return { last: at, at: now };
+  return { last: Number.isFinite(last) && last > 0 ? last : null, at: now };
+}
+
+const texasDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+
+/**
+ * "since yesterday", "since Tuesday", "since Dec 3", in Texas time; "this week"
+ * for a first visit (no `last`).
+ */
+export function sinceLabel(last, now = Date.now()) {
+  if (!Number.isFinite(last) || last <= 0) return 'this week';
+  const days = Math.round((Date.parse(texasDay(now)) - Date.parse(texasDay(last))) / DAY);
+  if (days <= 0) return 'since earlier today';
+  if (days === 1) return 'since yesterday';
+  if (days < 7) return `since ${new Date(last).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/Chicago' })}`;
+  return `since ${new Date(last).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' })}`;
+}
+
+/**
+ * What's new since the last visit (`last` in ms, or the past week on a first
+ * visit): filings registered in the metro after that day, roles posted after
+ * it, and the metro's headlines published after it.
+ * { filings, filedCost, roles, headlines, from }.
+ */
+export function newSince({ projects = [], jobs = [], headlines = [], metro = '', last = null, now = Date.now() }) {
+  const from = Number.isFinite(last) && last > 0 ? last : now - 7 * DAY;
+  // Filings carry a day, not a time: those after the visit's Texas day.
+  const fromDay = texasDay(from);
+  let filings = 0;
+  let filedCost = 0;
+  for (const p of projects) {
+    if (p?.city !== metro || !p.registered) continue;
+    if (String(p.registered).slice(0, 10) > fromDay) {
+      filings++;
+      filedCost += p.cost > 0 ? p.cost : 0;
+    }
+  }
+  const after = (iso) => {
+    const t = Date.parse(iso ?? '');
+    return Number.isFinite(t) && t > from && t <= now + DAY;
+  };
+  return {
+    filings,
+    filedCost,
+    roles: jobs.filter((j) => after(j?.postedAt)).length,
+    headlines: headlines.filter((h) => after(h?.publishedAt)).length,
+    from
+  };
+}
+
+/** "Wed, Dec 3": the day a perDay() slot counts (k of `days`, the last being today), in UTC as perDay counts. */
+export function slotDay(k, days = 14, now = new Date()) {
+  const today = Math.floor(now.getTime() / DAY);
+  return new Date((today - (days - 1 - k)) * DAY).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+}

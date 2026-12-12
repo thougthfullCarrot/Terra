@@ -13,6 +13,7 @@ import {
   ALERT_KINDS,
   PROFILE_CITIES,
   PROFILE_SECTORS,
+  alertPlan,
   alertRow,
   fileProblem,
   gradYears,
@@ -94,6 +95,7 @@ function signedOut() {
   feedJobs = [];
   app.hideFeed();
   app.setProfile(null);
+  app.setAlerts?.(null);
   setHomeAccount(null);
   show('gate');
   showTeaser();
@@ -485,6 +487,28 @@ async function loadProfile() {
   }
   drawAvatars();
   app.setProfile(toMatchProfile(profile));
+  shareAlerts();
+}
+
+/**
+ * The Jobs page's "Email me roles like these": what the member's daily alerts
+ * cover now, and turning them on (or widening them) for the shown filters.
+ * Null while there is no profile or migration 0007's alert columns are missing.
+ */
+function shareAlerts() {
+  if (!app.setAlerts) return;
+  if (!user || !profile || !('email_alerts' in profile)) return app.setAlerts(null);
+  app.setAlerts({
+    email: user.email,
+    openProfile,
+    plan: (filters) => alertPlan(profile, filters),
+    turnOn: async (filters) => {
+      const plan = alertPlan(profile, filters);
+      const ok = await writeProfile(alertRow(plan.next));
+      if (ok) fillProfile();
+      return ok;
+    }
+  });
 }
 
 function toMatchProfile(row) {
@@ -737,6 +761,7 @@ async function writeProfile(fields) {
   drawResume();
   drawProgress();
   app.setProfile(toMatchProfile(profile));
+  shareAlerts();
   return true;
 }
 

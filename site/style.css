@@ -807,6 +807,24 @@ button.link {
   color: var(--faint);
 }
 
+.dates .checked {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+.dates .checked::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 18%, transparent);
+}
+.job-flags .checked strong {
+  color: var(--green);
+}
+
 .new-tag {
   padding: 1px 7px;
   font-weight: 600;
@@ -15155,6 +15173,25 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 .hd-spark { display: block; width: 100%; height: 34px; margin-top: 6px; overflow: visible; }
 .hd-spark-area { fill: rgb(240 240 250 / 0.06); }
 .hd-spark-line { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-dasharray: 400; stroke-dashoffset: 400; animation: hd-draw 1.6s var(--hd-e) forwards; }
+.hd-spark-wrap { position: relative; display: block; touch-action: pan-y; cursor: crosshair; }
+.hd-spark-guide { position: absolute; top: 4px; bottom: -2px; width: 1px; background: rgb(240 240 250 / 0.35); opacity: 0; transform: translateX(-0.5px); transition: left 0.18s var(--hd-e), opacity 0.25s; pointer-events: none; }
+.hd-spark-dot { position: absolute; width: 7px; height: 7px; margin: 2px 0 0 -3.5px; border-radius: 50%; background: var(--c, #fff); box-shadow: 0 0 0 3px rgb(10 10 14 / 0.9), 0 0 12px var(--c, #fff); opacity: 0; transform: translateY(-50%) scale(0.4); transition: left 0.18s var(--hd-e), top 0.18s var(--hd-e), opacity 0.25s, transform 0.3s var(--hd-e); pointer-events: none; }
+.hd-spark-wrap.on .hd-spark-guide { opacity: 1; }
+.hd-spark-wrap.on .hd-spark-dot { opacity: 1; transform: translateY(-50%) scale(1); }
+.hd-since { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 18px 0 0; min-height: 32px; }
+.hd-since:empty { display: none; }
+.hd-since-cap { margin-right: 4px; }
+.hd-since-chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgb(240 240 250 / 0.03); color: var(--ink2); font-size: 13.5px; text-decoration: none; transition: border-color 0.3s, background 0.3s, color 0.3s, transform 0.4s var(--hd-e); animation: hd-in 0.7s var(--hd-e) both; }
+.hd-since-chip:nth-of-type(2) { animation-delay: 0.08s; }
+.hd-since-chip:nth-of-type(3) { animation-delay: 0.16s; }
+.hd-since-chip:hover { border-color: rgb(240 240 250 / 0.3); background: rgb(240 240 250 / 0.06); color: var(--ink); transform: translateY(-1px); }
+.hd-since-chip b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.hd-since-extra { color: var(--muted); font-size: 12px; }
+.hd-since-extra::before { content: '· '; }
+.hd-since-quiet { color: var(--muted); font-size: 13.5px; }
+@media (prefers-reduced-motion: reduce) {
+  .hd-since-chip, .hd-spark-guide, .hd-spark-dot { animation: none; transition: none; }
+}
 @keyframes hd-draw { to { stroke-dashoffset: 0; } }
 
 .hd-market { position: relative; overflow: hidden; min-height: 380px; margin: 0; border: 1px solid var(--line); border-radius: 16px; background: radial-gradient(520px 320px at 60% 70%, #121621 0%, #07080b 75%); }
@@ -15290,3 +15327,13 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
   .hd-stat:hover, .hd-deal:hover, #home-view.hd .home-card:hover { transform: none; }
   .hd-deal:hover::after { transition: none; }
 }
+
+/* Jobs: "Email me new roles in Houston" (daily job alerts for the shown filters). */
+.alert-me { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink2); font: inherit; font-size: 13px; cursor: pointer; transition: border-color 0.3s, background 0.3s, color 0.3s; }
+.alert-me svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1); transform-origin: 50% 15%; }
+.alert-me:hover { border-color: rgb(240 240 250 / 0.3); color: var(--ink); background: rgb(240 240 250 / 0.04); }
+.alert-me:hover svg { transform: rotate(-12deg); }
+.alert-me.on { color: var(--green); border-color: color-mix(in srgb, var(--green) 40%, transparent); background: color-mix(in srgb, var(--green) 8%, transparent); }
+.alert-me.on svg { fill: currentColor; }
+.alert-me:disabled { opacity: 0.6; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .alert-me svg { transition: none; } }

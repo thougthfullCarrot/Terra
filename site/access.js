@@ -136,6 +136,33 @@ export const ALERT_KINDS = ['Internship', 'Entry-level'];
 export const ALERT_GOOD_MATCH = 75;
 
 /**
+ * "Email me roles like these" on the Jobs page, for the shown filters (a city,
+ * a role type): whether the member's daily alerts already cover them, and the
+ * alert settings that would. An empty list in the settings means every city or
+ * role type; a city or type the alerts can't filter on is left out of the
+ * offer (`offer` false), as is a set of filters with nothing the alerts can use.
+ * { offer, covered, city, kind, next: { emailAlerts, alertCities, alertKinds } }.
+ */
+export function alertPlan(current, { city = '', kind = '' } = {}) {
+  const on = Boolean(current?.email_alerts);
+  const cities = current?.alert_cities ?? [];
+  const kinds = current?.alert_kinds ?? [];
+  const useCity = city && PROFILE_CITIES.includes(city) ? city : '';
+  const useKind = kind && ALERT_KINDS.includes(kind) ? kind : '';
+  const offer = (!city || Boolean(useCity)) && (!kind || Boolean(useKind) || kind === 'Full-time' || kind === 'Part-time');
+  const covers = (list, value) => !list.length || !value || list.includes(value);
+  const covered = on && covers(cities, useCity) && covers(kinds, useKind);
+  const widen = (list, value) => (!on ? (value ? [value] : []) : !list.length || !value || list.includes(value) ? list : [...list, value]);
+  return {
+    offer,
+    covered,
+    city: useCity,
+    kind: useKind,
+    next: { emailAlerts: true, alertCities: widen(cities, useCity), alertKinds: widen(kinds, useKind), goodMatchesOnly: (current?.alert_min_match ?? 0) > 0 }
+  };
+}
+
+/**
  * The email alert settings as `profiles` columns (migration 0007). Cities and
  * role types outside the offered choices are dropped; none picked means all.
  */
