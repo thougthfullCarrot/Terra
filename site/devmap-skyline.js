@@ -227,8 +227,9 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
       layers: [
         { id: 'ground', type: 'background', paint: { 'background-color': '#06070a' } },
         // The street map, dark and cool, so the blocks carry the color.
-        // Packed blocks don't stand on their real streets, so the tiles stay hidden; faint rings ground each metro instead.
-        { id: 'streets', type: 'raster', source: 'osm', layout: { visibility: 'none' }, paint: { 'raster-saturation': -1, 'raster-brightness-min': 0.02, 'raster-brightness-max': 0.18, 'raster-contrast': 0.3, 'raster-fade-duration': 0 } },
+        // Packed blocks don't stand on their real streets, so the streets are kept very dim, a hint of a city under the
+        // skyline rather than a guide to where each block stands; faint rings ground each metro.
+        { id: 'streets', type: 'raster', source: 'osm', paint: { 'raster-saturation': -1, 'raster-brightness-min': 0.01, 'raster-brightness-max': 0.12, 'raster-contrast': 0.2, 'raster-opacity': 0.45, 'raster-fade-duration': 0 } },
         { id: 'rings-ground', type: 'line', source: 'ground', paint: { 'line-color': '#f0f0fa', 'line-width': 1, 'line-opacity': ['get', 'o'] } },
         // A soft pool of each block's color on the street under it, wider for costlier filings (r in meters; pixels per meter double each zoom).
         { id: 'pads', type: 'circle', source: 'pads', paint: { 'circle-pitch-alignment': 'map', 'circle-color': ['get', 'color'], 'circle-blur': 1, 'circle-opacity': ['*', 0.78, ['get', 'o']], 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 10, ['max', 3, ['/', ['get', 'r'], 50]], 16, ['/', ['get', 'r'], 0.8]] } },
