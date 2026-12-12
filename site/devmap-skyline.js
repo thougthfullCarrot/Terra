@@ -100,7 +100,7 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   const keyHtml =
     `<div class="sk-ruler" aria-hidden="true">${SCALE_STOPS.map(([, t, m]) => `<span><i style="height:${Math.round((m / top) * 56)}px"></i>${t}</span>`).join('')}</div>` +
     '<div class="sk-words"><b>Height is filed cost, not building height.</b>' +
-    '<span>Footprint follows the filed square footage. Pick a stage below to see only those projects, drawn to show how far along they are (from the filing\'s status and estimated dates).</span>' +
+    '<span>Footprint follows the filed square footage. Each project is drawn to show how far along it is (from the filing\'s status and estimated dates); pick a stage below to see only those projects.</span>' +
     `<span class="sk-more">${unverified ? `${unverified.toLocaleString('en-US')} with unverified locations aren't drawn. ` : ''}Crowded blocks are set apart a little; 2D has the exact spots.</span></div>`;
   key.innerHTML = keyHtml;
   // The stages, each a switch: click one to show only that stage in its own look, click it again for every block, solid.
@@ -119,7 +119,7 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   });
   const stageCap = document.createElement('span');
   stageCap.className = 'sk-stages-cap';
-  stageCap.textContent = 'Stage · pick one to see its look';
+  stageCap.textContent = 'Stage · pick one to show only it';
   stageBox.prepend(stageCap);
   key.append(stageBox);
   const reset = document.createElement('button');
@@ -300,13 +300,11 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
     // Slimmer than the filed footprint, so a cluster reads as towers rather than boxes.
     const raw = blockFeatures(blocks, null, colorOf, widen * SLIM).features;
     for (const f of raw) f.properties.glass = glassOf(f.properties.color);
-    // Every block solid in its own color until a stage is picked.
-    const solid = raw.map((f) => ({ ...f, properties: { ...f.properties, stage: 3, built: 1 } }));
-    built = { widen, raw, solid, rawPads: raw.map(padOf), solidPads: solid.map(padOf) };
+    built = { widen, raw, rawPads: raw.map(padOf) };
     return built;
   };
   const data = () => {
-    const { raw, solid, rawPads, solidPads } = features();
+    const { raw, rawPads } = features();
     const counts = [0, 0, 0, 0];
     const blockOut = [];
     const padOut = [];
@@ -314,18 +312,15 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
       const f = raw[k];
       if (shownIds && !shownIds.has(blocks[f.properties.i].project)) continue;
       counts[f.properties.stage]++;
-      // Then that stage alone, in its stage's look.
-      if (onlyStage < 0) {
-        blockOut.push(solid[k]);
-        padOut.push(solidPads[k]);
-      } else if (f.properties.stage === onlyStage) {
+      // Every block in its stage's look; a picked stage shows only that stage.
+      if (onlyStage < 0 || f.properties.stage === onlyStage) {
         blockOut.push(f);
         padOut.push(rawPads[k]);
       }
     }
     map.getSource('blocks').setData({ type: 'FeatureCollection', features: blockOut });
-    // A picked stage also gets its details: wireframes, floor lines, scaffolding and cranes (skyline-lines.js).
-    details.set(onlyStage >= 0 && onlyStage < 3 ? blockOut : null, onlyStage);
+    // Each stage's details: wireframes, floor lines, scaffolding and cranes (skyline-lines.js).
+    details.set(onlyStage === 3 ? null : blockOut, onlyStage < 0 ? null : onlyStage);
     map.getSource('pads').setData({ type: 'FeatureCollection', features: padOut });
     stageButtons.forEach((b, n) => {
       b.querySelector('.sk-st-n').textContent = counts[n].toLocaleString('en-US');
