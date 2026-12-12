@@ -32,7 +32,7 @@ const CRANE = [0.91, 0.77, 0.38];
 export const CRANE_MIN_HEIGHT = 60;
 
 /**
- * Builds the line vertices for one stage's blocks. `features` are the map's block features (a
+ * Builds the line vertices for blocks of one stage, or each in its own stage (`stage` null). `features` are the map's block features (a
  * footprint ring of [lng, lat], and h, built, color); `toMerc` turns [lng, lat] into mercator
  * [x, y]; `upm` is mercator units per meter. Each vertex is x, y (relative to `origin`), z (meters
  * in mercator units, before the zoom multiplier), then r, g, b, a. Returns { lines, cranes }:
@@ -55,6 +55,8 @@ export function stageLines(features, stage, toMerc, upm, origin) {
     }
   };
   for (const f of features) {
+    // One stage for all, or each block's own (null).
+    const st = stage ?? f.properties.stage;
     // Just outside the block's faces, so the faces don't hide their own edges.
     const raw = f.geometry.coordinates[0].slice(0, 4).map(toMerc);
     const cx = (raw[0][0] + raw[2][0]) / 2;
@@ -64,7 +66,7 @@ export function stageLines(features, stage, toMerc, upm, origin) {
     const built = f.properties.built ?? 1;
     const base = rgb(f.properties.color);
     const at = (p, z) => [p[0], p[1], z];
-    if (stage === 0) {
+    if (st === 0) {
       // Filed: a dashed wireframe, nothing solid yet.
       const c = [...toward(base, 0.55), 1];
       for (let i = 0; i < 4; i++) {
@@ -73,7 +75,7 @@ export function stageLines(features, stage, toMerc, upm, origin) {
         dashed(at(p, 0), at(p, h), 9, c);
         dashed(at(p, h), at(q, h), 4, c);
       }
-    } else if (stage === 1) {
+    } else if (st === 1) {
       // Permitted: glass with light edges and faint floor lines.
       const edge = [...toward(base, 0.6), 0.95];
       const floor = [...toward(base, 0.55), 0.45];
@@ -85,7 +87,7 @@ export function stageLines(features, stage, toMerc, upm, origin) {
         push(at(p, h), at(q, h), edge);
         for (let k = 1; k < floors; k++) push(at(p, (h * k) / floors), at(q, (h * k) / floors), floor);
       }
-    } else if (stage === 2) {
+    } else if (st === 2) {
       // Under construction: the glass shell's edges dashed above the built part, and scaffolding
       // (floor lines and poles) on its top storeys.
       const hb = h * built;
@@ -168,11 +170,29 @@ export function stageLinesLayer(ml, { id = 'stage-lines', heightScale = () => 1,
   let count = 0;
   let cranes = [];
   let origin = [0, 0];
-  let upm = 0;
+  let originSet = false;
   let mapRef = null;
   let dirty = null;
   const loc = {};
 
+  // Each block's lines, built once per block feature (devmap-skyline.js keeps its features until the
+  // zoom widens them), so a filter change only gathers them up.
+  const cache = new WeakMap();
+  const toMerc = ([lng, lat]) => {
+    const m = ml.MercatorCoordinate.fromLngLat({ lng, lat });
+    return [m.x, m.y];
+  };
+  const linesOf = (f, stage) => {
+    const st = stage ?? f.properties.stage;
+    let entry = cache.get(f);
+    if (!entry || entry.st !== st) {
+      const [lng, lat] = f.geometry.coordinates[0][0];
+      const upmHere = ml.MercatorCoordinate.fromLngLat({ lng, lat }).meterInMercatorCoordinateUnits();
+      entry = { st, ...stageLines([f], st, toMerc, upmHere, origin) };
+      cache.set(f, entry);
+    }
+    return entry;
+  };
   const upload = () => {
     if (!gl || !dirty) return;
     const { features, stage } = dirty;
@@ -182,29 +202,27 @@ export function stageLinesLayer(ml, { id = 'stage-lines', heightScale = () => 1,
       cranes = [];
       return;
     }
-    const first = features[0].geometry.coordinates[0][0];
-    const o = ml.MercatorCoordinate.fromLngLat({ lng: first[0], lat: first[1] });
-    origin = [o.x, o.y];
-    upm = o.meterInMercatorCoordinateUnits();
-    const toMerc = ([lng, lat]) => {
-      const m = ml.MercatorCoordinate.fromLngLat({ lng, lat });
-      return [m.x, m.y];
-    };
-    const built = stageLines(features, stage, toMerc, upm, [0, 0]);
-    // Relative to the origin, for float precision close in.
-    const v = built.lines;
-    for (let i = 0; i < v.length; i += 7) {
-      v[i] -= origin[0];
-      v[i + 1] -= origin[1];
+    // One origin for the session, near the first blocks shown, for float precision close in.
+    if (!originSet) {
+      const [lng, lat] = features[0].geometry.coordinates[0][0];
+      const o = ml.MercatorCoordinate.fromLngLat({ lng, lat });
+      origin = [o.x, o.y];
+      originSet = true;
     }
-    for (const c of built.cranes) {
-      c.x -= origin[0];
-      c.y -= origin[1];
+    const parts = features.map((f) => linesOf(f, stage));
+    let n = 0;
+    for (const p of parts) n += p.lines.length;
+    const v = new Float32Array(n);
+    let at = 0;
+    cranes = [];
+    for (const p of parts) {
+      v.set(p.lines, at);
+      at += p.lines.length;
+      for (const c of p.cranes) cranes.push(c);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
-    count = v.length / 7;
-    cranes = built.cranes;
+    count = n / 7;
   };
 
   const draw = (vbuf, n, matrix, k) => {
@@ -274,7 +292,7 @@ export function stageLinesLayer(ml, { id = 'stage-lines', heightScale = () => 1,
         if (!reduced) mapRef.triggerRepaint();
       }
     },
-    /** The blocks to draw details for, all of one stage; null clears. */
+    /** The blocks to draw details for, all of one stage or each in its own (stage null); null clears. */
     set(features, stage) {
       dirty = { features, stage };
       mapRef?.triggerRepaint();

@@ -38,4 +38,18 @@ describe('3D map stage details', () => {
     expect(verts(a)).toBe(6);
     expect(a[7 * 2]).not.toBeCloseTo(b[7 * 2]!);
   });
+
+  it('draws each block in its own stage when no stage is picked', () => {
+    const mixed = [
+      { ...square(0, 50), properties: { ...square(0, 50).properties, stage: 0 } },
+      { ...square(1, 80, 0.4), properties: { ...square(1, 80, 0.4).properties, stage: 2 } },
+      { ...square(2, 90), properties: { ...square(2, 90).properties, stage: 3 } }
+    ];
+    const all = stageLines(mixed, null, id, 1, [0, 0]);
+    const filed = stageLines([mixed[0]!], 0, id, 1, [0, 0]);
+    const uc = stageLines([mixed[1]!], 2, id, 1, [0, 0]);
+    // A finished block adds no lines; the others look as they do on their own.
+    expect(verts(all.lines)).toBe(verts(filed.lines) + verts(uc.lines));
+    expect(all.cranes).toHaveLength(1);
+  });
 });
