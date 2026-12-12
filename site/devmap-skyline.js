@@ -3,6 +3,7 @@
 // MapLibre GL (vendor/maplibre-gl.mjs, copied by build-site.ts) loads only when
 // the map first opens (3D is the default where WebGL works; 2D is one click away).
 // The block math lives in skyline.js.
+import { stageLinesLayer } from './skyline-lines.js';
 import { blockFeatures, densestSpot, frameZoom, newlyShown, placeBlocks, RISE_MS, riseAt, SCALE_STOPS, STAGES, stageOf, widenAt } from './skyline.js';
 
 let lib = null;
@@ -175,9 +176,9 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
         // Stages (skyline.js stageOf). Filed: a dashed outline on the ground under a faint ghost of the block.
         { id: 'outline', type: 'line', source: 'blocks', filter: ['==', ['get', 'stage'], 0], paint: { 'line-color': ['get', 'color'], 'line-width': 1.2, 'line-opacity': 0.85, 'line-dasharray': [2, 1.5] } },
         // Filed: the block in its own color, see-through, over the dashed outline.
-        { id: 'ghost', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'stage'], 0], paint: { 'fill-extrusion-color': FRESH_COLOR, 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.42 } },
+        { id: 'ghost', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'stage'], 0], paint: { 'fill-extrusion-color': FRESH_COLOR, 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.16 } },
         // Under construction: a faint shell for the part not yet built.
-        { id: 'shell', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'stage'], 2], paint: { 'fill-extrusion-color': ['to-color', ['get', 'glass']], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.16 } },
+        { id: 'shell', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'stage'], 2], paint: { 'fill-extrusion-color': ['to-color', ['get', 'glass']], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.42 } },
         // Permitted: glass, lighter than its category and see-through.
         { id: 'glass', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'stage'], 1], paint: { 'fill-extrusion-color': ['to-color', ['get', 'glass']], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.8 } },
         // Under construction (built up to its share) and complete: solid.
@@ -292,6 +293,8 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   // Every block's features, built once per widening: a filter change then only picks from them, so it
   // paints quickly on a big metro (no stage, footprint or color work per change).
   let built = null;
+  const details = stageLinesLayer(ml, { heightScale: () => grow, reduced });
+  map.addLayer(details, 'lit');
   const features = () => {
     if (built?.widen === widen) return built;
     // Slimmer than the filed footprint, so a cluster reads as towers rather than boxes.
@@ -321,6 +324,8 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
       }
     }
     map.getSource('blocks').setData({ type: 'FeatureCollection', features: blockOut });
+    // A picked stage also gets its details: wireframes, floor lines, scaffolding and cranes (skyline-lines.js).
+    details.set(onlyStage >= 0 && onlyStage < 3 ? blockOut : null, onlyStage);
     map.getSource('pads').setData({ type: 'FeatureCollection', features: padOut });
     stageButtons.forEach((b, n) => {
       b.querySelector('.sk-st-n').textContent = counts[n].toLocaleString('en-US');
