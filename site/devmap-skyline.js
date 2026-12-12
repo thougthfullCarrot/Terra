@@ -281,32 +281,47 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
 
   const lit = () => map.setFilter('lit', ['in', ['get', 'i'], ['literal', [hoverI, selI].filter((i) => i >= 0)]]);
   // The pools under the blocks: one point each, sized by the square root of the block's height.
-  const pads = (fc) => ({
-    type: 'FeatureCollection',
-    features: fc.features.map((f) => {
-      const b = blocks[f.properties.i];
-      return { type: 'Feature', properties: { color: f.properties.color, r: 60 + Math.sqrt(f.properties.h) * 9, o: [0.35, 0.6, 0.85, 1][f.properties.stage] }, geometry: { type: 'Point', coordinates: [b.lng, b.lat] } };
-    })
-  });
+  const padOf = (f) => {
+    const b = blocks[f.properties.i];
+    return { type: 'Feature', properties: { color: f.properties.color, r: 60 + Math.sqrt(f.properties.h) * 9, o: [0.35, 0.6, 0.85, 1][f.properties.stage] }, geometry: { type: 'Point', coordinates: [b.lng, b.lat] } };
+  };
   // Blocks broaden as the camera pulls back (skyline.js widenAt), so a city view reads as a skyline, not specks.
   let widen = widenAt(map.getZoom());
   /** The one stage shown alone, or -1 for all four. */
   let onlyStage = -1;
-  const data = () => {
+  // Every block's features, built once per widening: a filter change then only picks from them, so it
+  // paints quickly on a big metro (no stage, footprint or color work per change).
+  let built = null;
+  const features = () => {
+    if (built?.widen === widen) return built;
     // Slimmer than the filed footprint, so a cluster reads as towers rather than boxes.
-    const all = blockFeatures(blocks, shownIds, colorOf, widen * SLIM);
+    const raw = blockFeatures(blocks, null, colorOf, widen * SLIM).features;
+    for (const f of raw) f.properties.glass = glassOf(f.properties.color);
+    // Every block solid in its own color until a stage is picked.
+    const solid = raw.map((f) => ({ ...f, properties: { ...f.properties, stage: 3, built: 1 } }));
+    built = { widen, raw, solid, rawPads: raw.map(padOf), solidPads: solid.map(padOf) };
+    return built;
+  };
+  const data = () => {
+    const { raw, solid, rawPads, solidPads } = features();
     const counts = [0, 0, 0, 0];
-    for (const f of all.features) {
+    const blockOut = [];
+    const padOut = [];
+    for (let k = 0; k < raw.length; k++) {
+      const f = raw[k];
+      if (shownIds && !shownIds.has(blocks[f.properties.i].project)) continue;
       counts[f.properties.stage]++;
-      f.properties.glass = glassOf(f.properties.color);
+      // Then that stage alone, in its stage's look.
+      if (onlyStage < 0) {
+        blockOut.push(solid[k]);
+        padOut.push(solidPads[k]);
+      } else if (f.properties.stage === onlyStage) {
+        blockOut.push(f);
+        padOut.push(rawPads[k]);
+      }
     }
-    // Every block solid in its own color until a stage is picked; then that stage alone, in its stage's look.
-    const fc =
-      onlyStage < 0
-        ? { type: 'FeatureCollection', features: all.features.map((f) => ({ ...f, properties: { ...f.properties, stage: 3, built: 1 } })) }
-        : { type: 'FeatureCollection', features: all.features.filter((f) => f.properties.stage === onlyStage) };
-    map.getSource('blocks').setData(fc);
-    map.getSource('pads').setData(pads(fc));
+    map.getSource('blocks').setData({ type: 'FeatureCollection', features: blockOut });
+    map.getSource('pads').setData({ type: 'FeatureCollection', features: padOut });
     stageButtons.forEach((b, n) => {
       b.querySelector('.sk-st-n').textContent = counts[n].toLocaleString('en-US');
       b.setAttribute('aria-label', `${STAGES[n][1]}: ${counts[n].toLocaleString('en-US')}. Show only these, ${STAGES[n][2].toLowerCase()}.`);
