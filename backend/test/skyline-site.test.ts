@@ -67,6 +67,48 @@ describe('the 3D view: placing blocks', () => {
     expect(b).toEqual(a);
   });
 
+  describe('packed, for the 3D view', () => {
+    // Forty filings spread over a metro some 30 km across, and a second metro far away.
+    const metro = Array.from({ length: 40 }, (_, i) =>
+      project(`m${i}`, { city: 'Houston', cost: (i + 1) * 3e6, lat: 29.76 + Math.sin(i * 2.4) * 0.12 * ((i % 7) + 1) / 7, lng: -95.37 + Math.cos(i * 2.4) * 0.14 * ((i % 7) + 1) / 7 })
+    );
+    const north = project('north', { city: 'Houston', cost: 4e6, lat: 29.95, lng: -95.37 });
+    const away = Array.from({ length: 5 }, (_, i) => project(`d${i}`, { city: 'Dallas', cost: 5e6, lat: 32.78 + i * 0.01, lng: -96.8 }));
+    const all = [...metro, north, ...away];
+    const spread = (bs: Block[]) => {
+      const lat = bs.reduce((s, b) => s + b.lat, 0) / bs.length;
+      const lng = bs.reduce((s, b) => s + b.lng, 0) / bs.length;
+      return Math.max(...bs.map((b) => meters(b, { lat, lng } as Block)));
+    };
+
+    it('draws each metro in tight, keeping every block clear of every other', () => {
+      const blocks = placeBlocks(all, { pack: true });
+      expect(blocks).toHaveLength(all.length);
+      const houston = blocks.filter((b: Block) => (b.project as { city?: string }).city === 'Houston');
+      expect(spread(houston)).toBeLessThan(spread(placeBlocks(all).filter((b: Block) => (b.project as { city?: string }).city === 'Houston')) / 5);
+      for (let i = 0; i < blocks.length; i++)
+        for (let j = 0; j < i; j++) {
+          const [p, q] = [blocks[i]!, blocks[j]!];
+          expect(meters(p, q)).toBeGreaterThanOrEqual((p.side + q.side) * 0.71);
+        }
+    });
+
+    it('keeps each project on its own side of town, and each metro where it is', () => {
+      const blocks = placeBlocks(all, { pack: true });
+      const houston = blocks.filter((b: Block) => (b.project as { city?: string }).city === 'Houston');
+      const lat = houston.reduce((s: number, b: Block) => s + b.lat, 0) / houston.length;
+      const n = blocks.find((b: Block) => b.project.id === 'north')!;
+      expect(n.lat).toBeGreaterThan(lat);
+      const dallas = blocks.filter((b: Block) => (b.project as { city?: string }).city === 'Dallas');
+      for (const b of dallas) expect(Math.abs(b.lat - 32.8)).toBeLessThan(0.05);
+    });
+
+    it('packs the same projects the same way whatever order they come in', () => {
+      const key = (bs: Block[]) => bs.map((b) => `${b.project.id} ${b.lat.toFixed(6)} ${b.lng.toFixed(6)}`).sort();
+      expect(key(placeBlocks([...all].reverse(), { pack: true }))).toEqual(key(placeBlocks(all, { pack: true })));
+    });
+  });
+
   it('builds a closed square footprint of the block side', () => {
     const b = placeBlocks([project('a', { squareFeet: 100000 })])[0]!;
     const ring = footprint(b);
