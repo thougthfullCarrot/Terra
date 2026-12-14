@@ -1113,7 +1113,12 @@ function devStart() {
   if (!data?.projects?.length) return '';
   const cities = snapshot.markets.map((m) => m.city).filter((c) => data.projects.some((p) => p.city === c));
   // A new history entry, so Back returns to the overview.
-  return devOverview({ data, cities, onCity: (next) => (location.hash = writeMarketHash({ ...state, tool: 'map', city: next })) });
+  return devOverview({
+    data,
+    cities,
+    onCity: (next) => (location.hash = writeMarketHash({ ...state, tool: 'map', city: next })),
+    compareHref: writeMarketHash({ ...state, tool: '', city: '' })
+  });
 }
 
 function devMap(city, workspace = false) {

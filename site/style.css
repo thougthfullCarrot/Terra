@@ -13793,76 +13793,140 @@ button.primary:hover, .button.primary:hover, a.primary:hover { background: #c9c9
 a { text-underline-offset: 3px; }
 h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spacing: -0.005em; }
 
-/* ---- Development map overview (devoverview.js): all of Texas first, in
-   the Horizon look; a metro opens the street map. ---- */
+/* ---- Development map overview (devoverview.js): all of Texas as a dark
+   slab with copper towers per metro, the metros ranked beside it. Copper is
+   this map's own accent; a metro opens the street map. ---- */
 .devx-overview {
-  --hz: 240 240 250;
-  position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 14px;
-  height: calc(100svh - 64px); min-height: 560px; padding: 28px clamp(16px, 3vw, 36px) 22px;
-  background: radial-gradient(60% 55% at 60% 55%, rgb(var(--hz) / 0.045), transparent 70%), #050607;
-  color: rgb(var(--hz)); overflow: hidden;
+  --dv-ink: #f7f6f2; --dv-muted: #a2a4ab; --dv-line: #ffffff21; --dv-orange: #ff702e;
+  --dv-ease: cubic-bezier(.2, .76, .26, 1);
+  display: grid; grid-template-columns: clamp(290px, 28.5vw, 440px) minmax(0, 1fr);
+  height: calc(100svh - 64px); min-height: 600px;
+  background: #0b0c0d; color: var(--dv-ink); font-variant-numeric: tabular-nums; overflow: hidden;
 }
-.devo-head { position: relative; z-index: 2; pointer-events: none; }
+.devo-rail {
+  display: flex; flex-direction: column; min-height: 0;
+  padding: clamp(20px, 3.2vh, 40px) clamp(20px, 2.4vw, 44px) 0;
+  background: linear-gradient(136deg, #17181a 0%, #101113 56%, #121315); border-right: 1px solid var(--dv-line);
+}
 .devo-eyebrow {
-  margin: 0; font: 600 12px 'Archivo', 'Arial Narrow', sans-serif; font-stretch: 112%;
-  letter-spacing: 0.2em; text-transform: uppercase; color: rgb(var(--hz) / 0.6);
+  margin: 0; font-family: 'Archivo', 'Arial Narrow', system-ui, sans-serif; font-stretch: 112%; font-weight: 600;
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dv-muted);
 }
 .devo-title {
-  margin: 6px 0 0; font: 800 clamp(48px, 7vw, 104px)/0.9 'Archivo', 'Arial Narrow', sans-serif; font-stretch: 125%;
-  text-transform: uppercase; letter-spacing: -0.01em; color: rgb(var(--hz));
+  margin: 8px 0 5px; font-size: clamp(44px, 4.4vw, 72px); line-height: 1; font-stretch: 125%; font-weight: 800;
+  text-transform: uppercase; letter-spacing: -0.02em; color: var(--dv-ink);
 }
-.devo-hint { margin: 10px 0 0; font-size: 14px; color: rgb(var(--hz) / 0.55); }
-.devo-stage { position: relative; min-height: 0; display: grid; place-items: center; }
-.devo-map { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.devo-land { fill: rgb(var(--hz) / 0.035); stroke: rgb(var(--hz) / 0.32); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.devo-pt { fill: rgb(var(--hz) / 0.42); stroke: none; }
-.devo-pt.approx { fill: none; stroke: rgb(var(--hz) / 0.35); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
-.devo-hub { cursor: pointer; outline: none; }
-.devo-ring { fill: rgb(var(--hz) / 0.06); stroke: rgb(var(--hz) / 0.8); stroke-width: 1; vector-effect: non-scaling-stroke; transition: fill 220ms, stroke 220ms; }
-.devo-hit { fill: transparent; stroke: none; }
-.devo-label {
-  fill: rgb(var(--hz)); font-family: 'Archivo', 'Arial Narrow', sans-serif; font-weight: 700; font-stretch: 112%; letter-spacing: 0.08em;
-  paint-order: stroke; stroke: #050607; stroke-linejoin: round; pointer-events: none;
+.devo-dot { color: var(--dv-orange); }
+.devo-sum { margin: 0; font-size: clamp(12px, .95vw, 15px); color: var(--dv-muted); }
+.devo-switch {
+  display: flex; gap: 5px; padding: 4px; margin: clamp(16px, 2.6vh, 34px) 0 clamp(10px, 1.8vh, 24px);
+  border-radius: 9px; background: #0a0b0c; border: 1px solid var(--dv-line);
 }
-.devo-hub:hover .devo-ring,
-.devo-hub:focus-visible .devo-ring { fill: rgb(var(--hz) / 0.16); stroke: rgb(var(--hz)); }
-.devo-hub:focus-visible .devo-label { text-decoration: underline; }
-.devo-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; font-size: 12px; color: rgb(var(--hz) / 0.55); }
-.devo-legend span { display: inline-flex; align-items: center; gap: 7px; }
-.devo-legend i { display: inline-block; width: 8px; height: 8px; }
-.devo-legend .sq { background: rgb(var(--hz) / 0.85); }
-.devo-legend .dot { background: rgb(var(--hz) / 0.85); border-radius: 50%; }
-.devo-legend .ring { border: 1.2px solid rgb(var(--hz) / 0.6); border-radius: 50%; }
-.devo-metros { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.devo-metros::-webkit-scrollbar { display: none; }
-.devo-metro {
-  flex: none; height: 38px; padding: 0 16px; border: 1px solid rgb(var(--hz) / 0.22); border-radius: 4px; background: none; cursor: pointer;
-  font: 600 12px 'Archivo', 'Arial Narrow', sans-serif; font-stretch: 112%; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(var(--hz) / 0.75);
-  transition: color 200ms, border-color 200ms, background 200ms;
+.devo-switch button {
+  flex: 1; height: 32px; border: 0; border-radius: 5px; background: transparent; box-shadow: none;
+  color: var(--dv-muted); font-size: 12.5px; font-weight: 650; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s;
 }
-.devo-metro .n { color: rgb(var(--hz) / 0.5); margin-left: 4px; }
-.devo-metro:hover { color: rgb(var(--hz)); border-color: rgb(var(--hz) / 0.6); }
-.devo-metro.on { background: rgb(var(--hz)); color: #050607; border-color: rgb(var(--hz)); }
-@media (prefers-reduced-motion: no-preference) {
-  .devo-head > * { animation: hz-in-up 800ms var(--ease-out) backwards; }
-  .devo-title { animation-delay: 80ms !important; }
-  .devo-land { stroke-dasharray: 3000; animation: devo-draw 1600ms 100ms var(--ease-out) backwards; }
-  .devo-pt { animation: devo-pop 600ms var(--ease-out) backwards; animation-delay: calc(500ms + var(--i, 0) * 18ms); }
-  .devo-hub { animation: hz-in-up 700ms 900ms var(--ease-out) backwards; }
-  .devo-metros { animation: hz-in-up 700ms 300ms var(--ease-out) backwards; }
+.devo-switch button[aria-pressed='true'] { background: #2b2d30; color: var(--dv-ink); }
+.devo-switch button:hover { color: #fff; }
+.devo-league {
+  display: grid; grid-auto-rows: minmax(29px, 1fr); flex: 1; min-height: 0; margin: 0 -8px; padding: 0; list-style: none;
 }
-@keyframes devo-draw { from { stroke-dashoffset: 3000; } to { stroke-dashoffset: 0; } }
-@keyframes devo-pop { from { opacity: 0; } to { opacity: 1; } }
+.devo-league li { display: contents; }
+.devo-row {
+  display: grid; grid-template-columns: 23px 1fr auto 15px; gap: 9px; align-items: center; width: 100%;
+  padding: 0 8px; border: 0; border-radius: 7px; background: transparent; box-shadow: none;
+  color: var(--dv-ink); text-align: left; cursor: pointer; transition: background .2s, color .2s;
+}
+.devo-row small { font: 11px var(--mono); letter-spacing: .045em; color: #85878f; }
+.devo-row b { font-size: clamp(13px, 1.04vw, 17px); font-weight: 590; letter-spacing: -.02em; }
+.devo-row .devo-v { font-size: clamp(12px, .91vw, 15px); color: #bebfc4; }
+.devo-row svg { width: 15px; height: 15px; fill: none; stroke: var(--dv-muted); stroke-width: 1.6; opacity: .45; }
+.devo-row.on { color: #fff; background: #ff702e16; }
+.devo-row.on :is(small, .devo-v) { color: #ff9053; }
+.devo-row.on svg { stroke: #ff9053; opacity: 1; }
+.devo-row:focus-visible { outline: 2px solid #ff9053; outline-offset: -2px; }
+.devo-compare {
+  display: flex; align-items: center; gap: 12px; min-height: clamp(54px, 8vh, 80px); margin-top: clamp(10px, 1.5vh, 20px);
+  border-top: 1px solid var(--dv-line); color: var(--dv-ink); font-size: 13px; font-weight: 650; text-decoration: none;
+}
+.devo-compare svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.devo-compare svg:first-child { stroke: var(--dv-orange); }
+.devo-compare svg:last-child { margin-left: auto; }
+.devo-compare:hover { color: var(--dv-orange); }
+
+.devo-world {
+  position: relative; display: grid; place-items: center; isolation: isolate; overflow: hidden; min-height: 0;
+  background: radial-gradient(ellipse 70% 72% at 51% 49%, #22272b, #111417 72%, #0e1012);
+}
+.devo-world::before {
+  position: absolute; inset: 0; z-index: -1; content: '';
+  background-image: linear-gradient(#e5e8ef0c 1px, transparent 1px), linear-gradient(90deg, #e5e8ef0c 1px, transparent 1px);
+  background-size: clamp(41px, 3.5vw, 75px) clamp(41px, 3.5vw, 75px);
+  -webkit-mask-image: radial-gradient(ellipse, #000 34%, #0004); mask-image: radial-gradient(ellipse, #000 34%, #0004);
+}
+.devo-top, .devo-foot {
+  position: absolute; left: 4.5%; right: 4.5%; display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+}
+.devo-top { top: clamp(18px, 3vh, 40px); font: 12px var(--mono); letter-spacing: .06em; color: #bdbec2; }
+.devo-north { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.devo-north b { font: 11px var(--mono); }
+.devo-north svg { width: 16px; height: 17px; }
+.devo-foot { bottom: clamp(18px, 3.2vh, 34px); font-size: clamp(11px, .87vw, 14px); color: #bdbec2; }
+.devo-key { display: flex; gap: 10px; align-items: center; }
+.devo-key i {
+  display: inline-block; width: 9px; height: 13px; transform: skewY(-13deg); border-radius: 1px;
+  background: var(--dv-orange); border-right: 3px solid #cd4d1b; border-top: 2px solid #ffbb87;
+}
+.devo-slab { pointer-events: none; }
+/* The map draws its own strokes; nothing inherited from the page. */
+.devo-map { stroke: none; }
+/* The overview runs edge to edge under the header. */
+body[data-workspace='map'] .page:has(> #feed .devx-overview) { padding: 0; }
 @media (max-width: 640px) {
-  .devx-overview { height: calc(100svh - 64px - 60px); min-height: 520px; padding-top: 20px; }
+  body[data-workspace='map'] .page:has(> #feed .devx-overview) { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+}
+.devo-map { width: 98%; height: calc(100% - 100px); max-height: 1080px; min-height: 0; overflow: visible; }
+.devo-pin { --text: #f5f5f6; --rule: #a2a4a9; --val: #d6d7dc; cursor: pointer; outline: none; }
+.devo-name, .devo-val { paint-order: stroke fill; stroke: #101114cb; stroke-width: 4px; stroke-linejoin: round; }
+.devo-name { fill: var(--text); font: 690 16px 'Archivo', system-ui, sans-serif; letter-spacing: -.015em; }
+.devo-val { fill: var(--val); font: 500 14px var(--mono); letter-spacing: -.03em; }
+.devo-shine { opacity: .51; transition: opacity .22s; }
+.devo-rule { stroke: var(--rule); stroke-width: 1; opacity: .85; pointer-events: none; transition: stroke .22s; }
+.devo-landring { stroke: var(--dv-orange); stroke-width: 1; opacity: .3; transition: opacity .22s; }
+.devo-column { transition: filter .32s; }
+.devo-pin:is(.on, :focus-visible) { --text: #ff995f; --rule: var(--dv-orange); --val: #ffac7b; }
+.devo-pin:is(.on, :focus-visible) :is(.devo-landring, .devo-shine) { opacity: 1; }
+.devo-pin:is(.on, :focus-visible) .devo-column { filter: drop-shadow(0 0 6px #ff7b35a1); }
+.devo-pin:focus-visible rect { stroke: #ffa475; }
+@media (prefers-reduced-motion: no-preference) {
+  .devo-column { animation: devo-extrude .65s var(--dv-ease) var(--lag, 0ms) both; }
+}
+@keyframes devo-extrude { from { opacity: 0; transform: scaleY(.1); } to { opacity: 1; transform: scaleY(1); } }
+
+@media (max-height: 700px) and (min-width: 851px) {
+  .devo-rail { padding-top: 14px; }
+  .devo-title { font-size: 37px; margin: 5px 0; }
+  .devo-switch { margin: 12px 0; }
+  .devo-compare { min-height: 46px; }
+  .devx-overview { min-height: 570px; }
+}
+@media (max-width: 850px) {
+  .devx-overview { display: flex; flex-direction: column; height: auto; min-height: 0; }
+  .devo-world { order: -1; height: clamp(370px, 76vw, 680px); }
+  .devo-map { height: calc(100% - 75px); }
+  .devo-rail { border: 0; border-top: 1px solid var(--dv-line); padding-bottom: 8px; }
+  .devo-league { grid-auto-rows: 43px; }
+  .devo-top { top: 12px; }
+  .devo-foot { bottom: 12px; }
+}
+@media (max-width: 550px) {
+  .devo-world { height: clamp(306px, 87vw, 470px); }
+  .devo-name { font-size: 18px; }
+  .devo-val { font-size: 16px; }
+  .devo-foot { font-size: 10px; }
+  .devo-range { display: none; }
 }
 
-@media (min-width: 900px) {
-  /* The title floats over the map's empty top-left, as on the landing page. */
-  .devx-overview { grid-template-rows: minmax(0, 1fr) auto auto; }
-  .devo-head { position: absolute; top: 28px; left: clamp(16px, 3vw, 36px); }
-  .devo-stage { margin-top: 24px; }
-}
 
 /* ---- Markets, all markets (markets-stage.js): one metro on stage, then
    every metro on one figure. Ported from the Horizon concept. ---- */
@@ -13947,26 +14011,6 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
   .mcompare-bar { grid-template-columns: 96px minmax(0, 1fr) 72px; gap: 10px; }
   .mcompare-bar .city { font-size: 12.5px; }
 }
-
-.devo-glow { fill: url(#devo-glow); fill: rgb(var(--hz) / 0.05); stroke: none; pointer-events: none; filter: blur(6px); }
-.devo-leader { stroke: rgb(var(--hz) / 0.35); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
-.devo-num { font-weight: 500; font-size: 0.82em; fill: rgb(var(--hz) / 0.55); letter-spacing: 0.04em; }
-.devo-hub:hover .devo-leader, .devo-hub:focus-visible .devo-leader { stroke: rgb(var(--hz) / 0.8); }
-.devo-hub:hover .devo-glow { fill: rgb(var(--hz) / 0.12); }
-
-.devo-metros-wrap { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-.devo-metros-wrap .devo-metros { scroll-behavior: smooth; -webkit-mask: linear-gradient(90deg, transparent 0, #000 0, #000 100%, transparent 100%); }
-.devo-metros-wrap.more-left .devo-metros { -webkit-mask: linear-gradient(90deg, transparent 0, #000 36px); mask: linear-gradient(90deg, transparent 0, #000 36px); }
-.devo-metros-wrap.more-right .devo-metros { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 36px), transparent 100%); mask: linear-gradient(90deg, #000 calc(100% - 36px), transparent 100%); }
-.devo-metros-wrap.more-left.more-right .devo-metros { -webkit-mask: linear-gradient(90deg, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); mask: linear-gradient(90deg, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); }
-.devo-scroll {
-  width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer; color: rgb(240 240 250);
-  background: #050607; border: 1px solid rgb(240 240 250 / 0.3); border-radius: 4px; transition: border-color 200ms, background 200ms, opacity 200ms;
-}
-.devo-scroll:hover:not(:disabled) { border-color: rgb(240 240 250); background: rgb(240 240 250 / 0.08); }
-.devo-scroll:disabled { opacity: 0.3; cursor: default; }
-.devo-scroll svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; }
-@media (max-width: 640px) { .devo-num { display: none; } }
 
 /* ---- Top bar fit: the wide uppercase links and the search share the bar,
    so both tighten as the window narrows instead of cutting off Events. ---- */
