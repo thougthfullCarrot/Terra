@@ -251,3 +251,21 @@ export function newlyShown(blocks, prev, next) {
   });
   return out.sort((a, b) => (blocks[b].project.cost ?? 0) - (blocks[a].project.cost ?? 0) || a - b);
 }
+
+/**
+ * The costliest blocks inside `bounds` ([west, south, east, north]), at most
+ * `n`, biggest first; `keep` (when given) is always among them.
+ */
+export function tagBlocks(blocks, bounds, n = 6, keep = null) {
+  const [w, s, e, north] = bounds;
+  const inView = blocks.filter((b) => b.project.cost > 0 && b.lng >= w && b.lng <= e && b.lat >= s && b.lat <= north);
+  inView.sort((a, b) => b.project.cost - a.project.cost);
+  const out = inView.slice(0, n);
+  if (keep && !out.includes(keep) && inView.includes(keep)) out[out.length - 1] = keep;
+  return out;
+}
+
+/** The tour's stops: the costliest shown blocks, biggest first. */
+export function tourStops(blocks, n = 6) {
+  return blocks.filter((b) => b.project.cost > 0).sort((a, b) => b.project.cost - a.project.cost).slice(0, n);
+}

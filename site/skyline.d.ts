@@ -62,3 +62,6 @@ export function densestSpot(blocks: Block[], cell?: number): { lat: number; lng:
 export const RISE_MS: number;
 export function riseAt(k: number): number;
 export function newlyShown<P extends SkylineProject>(blocks: Block<P>[], prev: Set<P> | null, next: Set<P> | null): number[];
+
+export function tagBlocks<B extends { project: { cost?: number }; lng: number; lat: number }>(blocks: B[], bounds: [number, number, number, number], n?: number, keep?: B | null): B[];
+export function tourStops<B extends { project: { cost?: number } }>(blocks: B[], n?: number): B[];

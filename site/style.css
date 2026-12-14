@@ -15185,6 +15185,52 @@ body[data-workspace='map'] .page:has(> #feed .devx-overview) { padding: 0; }
 .devx-mapwrap.narrow .devx-sky-key { right: 60px; }
 .devx-mapwrap.narrow .devx-sky-hint { display: none; }
 
+/* District look in 3D: copper for what's picked, price tags over the costliest blocks in view,
+   3D / Plan and the project tour above the north button. */
+.devx-sky-ctl {
+  position: absolute; z-index: 2; right: 16px; bottom: 258px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.devx-mapwrap.panel-open:not(.narrow) .devx-sky-ctl { right: 412px; }
+.devx-sky-ctl .sk-angle {
+  display: flex; gap: 3px; padding: 3px; border-radius: 9px; border: 1px solid var(--line);
+  background: rgb(10 11 14 / 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.devx-sky-ctl .sk-angle button {
+  min-width: 46px; height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; box-shadow: none;
+  color: rgb(240 240 250 / 0.62); font: 650 12px var(--ui); cursor: pointer; transition: background .2s, color .2s;
+}
+.devx-sky-ctl .sk-angle button[aria-pressed='true'] { background: #2b2d30; color: rgb(247 246 242); }
+.devx-sky-ctl .sk-tour {
+  display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 9px;
+  border: 1px solid var(--line); background: rgb(10 11 14 / 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  color: rgb(247 246 242); font: 650 12.5px var(--ui); cursor: pointer; box-shadow: none; transition: background .2s, border-color .2s;
+}
+.devx-sky-ctl .sk-tour svg { width: 13px; height: 13px; fill: #ff702e; }
+.devx-sky-ctl .sk-tour:hover { border-color: #ff702e80; }
+.devx-sky-ctl .sk-tour[aria-pressed='true'] { background: #ff702e; border-color: #ff702e; color: #160b05; }
+.devx-sky-ctl .sk-tour[aria-pressed='true'] svg { fill: #160b05; }
+.devx-mapwrap.narrow .devx-sky-ctl { right: 10px; bottom: auto; top: 204px; }
+.devx-mapwrap.narrow .devx-sky-ctl .sk-tour span { display: none; }
+.devx-mapwrap.narrow .devx-sky-ctl .sk-tour { width: 40px; padding: 0; justify-content: center; }
+
+.sk-tag {
+  display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer;
+}
+.sk-tag .sk-tag-v {
+  padding: 4px 8px; border-radius: 5px; border: 1px solid #ff702e66; background: rgb(14 15 17 / 0.9);
+  color: #ffac7b; font: 700 12px var(--ui); font-variant-numeric: tabular-nums; white-space: nowrap;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.sk-tag i { display: block; width: 1px; height: 46px; background: linear-gradient(#ff702ecc, #ff702e00); }
+.sk-tag:hover .sk-tag-v, .sk-tag.on .sk-tag-v, .sk-tag:focus-visible .sk-tag-v { background: #ff702e; border-color: #ff702e; color: #160b05; }
+.sk-tag:focus-visible { outline: none; }
+.sk-tag.on { z-index: 2; }
+.devx-mapwrap.narrow .sk-tag i { height: 30px; }
+
+/* The project card beside the 3D map takes the same accent. */
+.devx-mapwrap.sky-on .devx-track i { background: linear-gradient(90deg, #ed5517, #ffa467); }
+.devx-mapwrap.sky-on .devx-panel .follow[aria-pressed='false'] { background: #ff702e; border-color: #ff702e; color: #160b05; }
+
 @media (prefers-reduced-motion: reduce) {
   .devx-sky { animation: none; }
   .devx-sky-hint { transition: none; }

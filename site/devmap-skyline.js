@@ -4,7 +4,7 @@
 // the map first opens (3D is the default where WebGL works; 2D is one click away).
 // The block math lives in skyline.js.
 import { stageLinesLayer } from './skyline-lines.js';
-import { blockFeatures, densestSpot, frameZoom, newlyShown, placeBlocks, RISE_MS, riseAt, SCALE_STOPS, STAGES, stageOf, widenAt } from './skyline.js';
+import { blockFeatures, densestSpot, tagBlocks, tourStops, frameZoom, newlyShown, placeBlocks, RISE_MS, riseAt, SCALE_STOPS, STAGES, stageOf, widenAt } from './skyline.js';
 
 let lib = null;
 
@@ -70,6 +70,14 @@ const STAGE_ICONS = [
 const ORBIT = 0.0011;
 /** At most this many of a month's new blocks rise; the rest appear in place. */
 const MAX_RISING = 150;
+/** The hovered or chosen block: copper, the map's one accent, with a glow on the street under it. */
+const LIT_COLOR = '#ff8a48';
+const GLOW_COLOR = '#ff702e';
+/** Price tags stand over this many of the costliest blocks in view. */
+const TAGS = 6;
+/** The project tour: this many of the costliest shown projects, this long on each. */
+const TOUR_STOPS = 6;
+const TOUR_MS = 5200;
 
 /**
  * Opens the 3D view inside `node` (the Leaflet container, above its pins).
@@ -134,7 +142,31 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   const tip = document.createElement('div');
   tip.className = 'devx-sky-tip';
   tip.hidden = true;
-  host.append(key, reset, hint, tip);
+  // 3D or a flat plan from straight above, and the project tour.
+  const ctl = document.createElement('div');
+  ctl.className = 'devx-sky-ctl';
+  const angle = document.createElement('div');
+  angle.className = 'sk-angle';
+  angle.setAttribute('role', 'group');
+  angle.setAttribute('aria-label', 'Camera');
+  const angleButton = (label, title) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.title = title;
+    angle.append(b);
+    return b;
+  };
+  const tilted = angleButton('3D', 'Tilt the camera to see the blocks standing');
+  const plan = angleButton('Plan', 'Look straight down, north up');
+  const tourButton = document.createElement('button');
+  tourButton.type = 'button';
+  tourButton.className = 'sk-tour';
+  tourButton.setAttribute('aria-pressed', 'false');
+  tourButton.title = 'Fly between the costliest projects shown';
+  tourButton.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z"/></svg><span>Project tour</span>';
+  ctl.append(angle, tourButton);
+  host.append(key, reset, ctl, hint, tip);
 
   const empty = { type: 'FeatureCollection', features: [] };
   // From a metro-wide flat map, 3D opens on the densest cluster of filed cost: at metro scale every block is a speck.
@@ -171,6 +203,8 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
         { id: 'streets', type: 'raster', source: 'osm', paint: { 'raster-saturation': -1, 'raster-brightness-min': 0.02, 'raster-brightness-max': 0.18, 'raster-contrast': 0.3, 'raster-fade-duration': 0 } },
         // A soft pool of each block's color on the street under it, wider for costlier filings (r in meters; pixels per meter double each zoom).
         { id: 'pads', type: 'circle', source: 'pads', paint: { 'circle-pitch-alignment': 'map', 'circle-color': ['get', 'color'], 'circle-blur': 1, 'circle-opacity': ['*', 0.78, ['get', 'o']], 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 10, ['max', 3, ['/', ['get', 'r'], 50]], 16, ['/', ['get', 'r'], 0.8]] } },
+        // The hovered or chosen block's glow on the street (filter set by lit()).
+        { id: 'glow', type: 'circle', source: 'pads', filter: ['in', ['get', 'i'], ['literal', []]], paint: { 'circle-pitch-alignment': 'map', 'circle-color': GLOW_COLOR, 'circle-blur': 1, 'circle-opacity': 0.85, 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 10, ['max', 10, ['/', ['get', 'r'], 20]], 16, ['/', ['get', 'r'], 0.3]] } },
         // Time-lapse: a ring spreads on the ground where a big new filing breaks through.
         { id: 'rings', type: 'circle', source: 'rings', paint: { 'circle-pitch-alignment': 'map', 'circle-pitch-scale': 'viewport', 'circle-radius': ['coalesce', ['feature-state', 'r'], 0], 'circle-opacity': 0, 'circle-stroke-width': 1.5, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-opacity': ['coalesce', ['feature-state', 'o'], 0] } },
         // Stages (skyline.js stageOf). Filed: a dashed outline on the ground under a faint ghost of the block.
@@ -183,7 +217,7 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
         { id: 'glass', type: 'fill-extrusion', source: 'blocks', filter: ['==', ['get', 'stage'], 1], paint: { 'fill-extrusion-color': ['to-color', ['get', 'glass']], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.8 } },
         // Under construction (built up to its share) and complete: solid.
         { id: 'solid', type: 'fill-extrusion', source: 'blocks', filter: ['in', ['get', 'stage'], ['literal', [2, 3]]], paint: { 'fill-extrusion-color': FRESH_COLOR, 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } },
-        { id: 'lit', type: 'fill-extrusion', source: 'blocks', filter: ['in', ['get', 'i'], ['literal', []]], paint: { 'fill-extrusion-color': '#f0f0fa', 'fill-extrusion-height': ['+', ['get', 'h'], 0.5], 'fill-extrusion-opacity': 0.92 } }
+        { id: 'lit', type: 'fill-extrusion', source: 'blocks', filter: ['in', ['get', 'i'], ['literal', []]], paint: { 'fill-extrusion-color': LIT_COLOR, 'fill-extrusion-height': ['+', ['get', 'h'], 0.5], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }
       ]
     }
   });
@@ -212,6 +246,17 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   let raf = 0;
   // Zoomed far out, blocks stand taller so they still read; every block by the same factor, so the comparison holds.
   // `part` scales a block to how much of it is built (the solid layer); the ghost and glass stand at full height.
+  /** The same stretch as height() below, in plain numbers: meters a block of height h stands at this zoom. */
+  const STRETCH = [[9, 7], [12, 4.6], [14, 2.6], [16, 1.35]];
+  const metersAt = (h, z) => {
+    if (z <= STRETCH[0][0]) return h * STRETCH[0][1];
+    for (let k = 1; k < STRETCH.length; k++) {
+      const [z1, f1] = STRETCH[k];
+      const [z0, f0] = STRETCH[k - 1];
+      if (z <= z1) return h * (f0 + ((f1 - f0) * (z - z0)) / (z1 - z0));
+    }
+    return h * STRETCH[STRETCH.length - 1][1];
+  };
   const height = (k = grow, part = 1) => ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'h'], 7 * k, RISE, part], 12, ['*', ['get', 'h'], 4.6 * k, RISE, part], 14, ['*', ['get', 'h'], 2.6 * k, RISE, part], 16, ['*', ['get', 'h'], 1.35 * k, RISE, part]];
   const setHeights = () => {
     map.setPaintProperty('ghost', 'fill-extrusion-height', height());
@@ -280,11 +325,16 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   /** Whoever drags, turns or zooms the map takes the camera back until the next Play. */
   for (const type of ['dragstart', 'rotatestart', 'pitchstart', 'zoomstart']) map.on(type, (e) => e.originalEvent && (held = true));
 
-  const lit = () => map.setFilter('lit', ['in', ['get', 'i'], ['literal', [hoverI, selI].filter((i) => i >= 0)]]);
+  const lit = () => {
+    const on = ['in', ['get', 'i'], ['literal', [hoverI, selI].filter((i) => i >= 0)]];
+    map.setFilter('lit', on);
+    map.setFilter('glow', on);
+    for (const [i, tag] of tagged) tag.classList.toggle('on', i === selI || i === hoverI);
+  };
   // The pools under the blocks: one point each, sized by the square root of the block's height.
   const padOf = (f) => {
     const b = blocks[f.properties.i];
-    return { type: 'Feature', properties: { color: f.properties.color, r: 60 + Math.sqrt(f.properties.h) * 9, o: [0.35, 0.6, 0.85, 1][f.properties.stage] }, geometry: { type: 'Point', coordinates: [b.lng, b.lat] } };
+    return { type: 'Feature', properties: { i: f.properties.i, color: f.properties.color, r: 60 + Math.sqrt(f.properties.h) * 9, o: [0.35, 0.6, 0.85, 1][f.properties.stage] }, geometry: { type: 'Point', coordinates: [b.lng, b.lat] } };
   };
   // Blocks broaden as the camera pulls back (skyline.js widenAt), so a city view reads as a skyline, not specks.
   let widen = widenAt(map.getZoom());
@@ -293,6 +343,54 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   // Every block's features, built once per widening: a filter change then only picks from them, so it
   // paints quickly on a big metro (no stage, footprint or color work per change).
   let built = null;
+  /** The blocks standing now, and the price tags over the costliest in view (index → tag). */
+  let visible = [];
+  let tagTimer = 0;
+  const tagged = new Map();
+  const markers = new Map();
+  const drawTags = () => {
+    const bb = map.getBounds();
+    const want = tagBlocks(visible, [bb.getWest(), bb.getSouth(), bb.getEast(), bb.getNorth()], TAGS, selI >= 0 ? blocks[selI] : null);
+    const keep = new Set(want.map((b) => index.get(b.project)));
+    for (const [i, m] of markers) {
+      if (keep.has(i)) continue;
+      m.remove();
+      markers.delete(i);
+      tagged.delete(i);
+    }
+    for (const b of want) {
+      const i = index.get(b.project);
+      if (markers.has(i)) continue;
+      const tag = document.createElement('button');
+      tag.type = 'button';
+      tag.className = 'sk-tag';
+      tag.setAttribute('aria-label', `${b.project.name || 'Unnamed project'}, ${money(b.project.cost)}. Show details.`);
+      tag.innerHTML = '<span class="sk-tag-v"></span><i aria-hidden="true"></i>';
+      tag.firstChild.textContent = money(b.project.cost);
+      for (const type of ['pointerdown', 'mousedown', 'click', 'dblclick']) tag.addEventListener(type, (e) => e.stopPropagation());
+      tag.addEventListener('click', () => {
+        stopTour();
+        onPick(b.project);
+      });
+      tag.addEventListener('pointerenter', () => ((hoverI = i), lit()));
+      tag.addEventListener('pointerleave', () => ((hoverI = -1), lit()));
+      markers.set(i, new ml.Marker({ element: tag, anchor: 'bottom' }).setLngLat([b.lng, b.lat]).addTo(map));
+      tagged.set(i, tag);
+    }
+    liftTags();
+    lit();
+  };
+  /** Each tag stands on its block's roof: the block's height in screen pixels, from the zoom and the tilt. */
+  const liftTags = () => {
+    const z = map.getZoom();
+    const tilt = Math.sin((map.getPitch() * Math.PI) / 180);
+    for (const [i, m] of markers) {
+      const b = blocks[i];
+      const perPx = (40075016.686 * Math.cos((b.lat * Math.PI) / 180)) / (512 * 2 ** z);
+      const up = (metersAt(b.height, z) * grow * tilt) / perPx;
+      m.setOffset([0, -Math.min(up, 600)]);
+    }
+  };
   const details = stageLinesLayer(ml, { heightScale: () => grow, reduced });
   map.addLayer(details, 'lit');
   const features = () => {
@@ -322,6 +420,10 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
     // Each stage's details: wireframes, floor lines, scaffolding and cranes (skyline-lines.js).
     details.set(onlyStage === 3 ? null : blockOut, onlyStage < 0 ? null : onlyStage);
     map.getSource('pads').setData({ type: 'FeatureCollection', features: padOut });
+    visible = blockOut.map((f) => blocks[f.properties.i]);
+    // The tags follow once the blocks have painted, so a filter change isn't held up by them.
+    clearTimeout(tagTimer);
+    tagTimer = setTimeout(drawTags, 120);
     stageButtons.forEach((b, n) => {
       b.querySelector('.sk-st-n').textContent = counts[n].toLocaleString('en-US');
       b.setAttribute('aria-label', `${STAGES[n][1]}: ${counts[n].toLocaleString('en-US')}. Show only these, ${STAGES[n][2].toLowerCase()}.`);
@@ -337,6 +439,10 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   );
   data();
   setHeights();
+  map.on('moveend', () => drawTags());
+  // Zooming and tilting change how tall a block stands on screen; the tags ride its roof.
+  map.on('zoom', liftTags);
+  map.on('pitch', liftTags);
   map.on('zoomend', () => {
     const w = widenAt(map.getZoom());
     if (w !== widen) {
@@ -354,10 +460,59 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
       const t = Math.min(1, (now - t0) / 1100);
       grow = 1 - Math.pow(1 - t, 3);
       setHeights();
+      liftTags();
       if (t < 1) raf = requestAnimationFrame(rise);
     };
     raf = requestAnimationFrame(rise);
   }
+
+  // ---- 3D / Plan.
+  const syncAngle = () => {
+    const flat = map.getPitch() < 5;
+    tilted.setAttribute('aria-pressed', String(!flat));
+    plan.setAttribute('aria-pressed', String(flat));
+  };
+  tilted.setAttribute('aria-pressed', 'true');
+  plan.setAttribute('aria-pressed', 'false');
+  map.on('pitchend', syncAngle);
+  tilted.addEventListener('click', () => {
+    map.easeTo({ pitch: TILT, bearing: map.getBearing() || TURN, duration: reduced ? 0 : 700 });
+    tilted.setAttribute('aria-pressed', 'true');
+    plan.setAttribute('aria-pressed', 'false');
+  });
+  plan.addEventListener('click', () => {
+    map.easeTo({ pitch: 0, bearing: 0, duration: reduced ? 0 : 700 });
+    tilted.setAttribute('aria-pressed', 'false');
+    plan.setAttribute('aria-pressed', 'true');
+  });
+
+  // ---- Project tour: the costliest shown projects in turn, each opened in the panel. Any drag, turn or zoom ends it.
+  let tour = 0;
+  let stops = [];
+  let stop = 0;
+  const stopTour = () => {
+    if (!tour) return;
+    clearTimeout(tour);
+    tour = 0;
+    tourButton.setAttribute('aria-pressed', 'false');
+    tourButton.lastChild.textContent = 'Project tour';
+  };
+  const nextStop = () => {
+    if (!stops.length) return stopTour();
+    onPick(stops[stop % stops.length].project);
+    stop += 1;
+    tour = setTimeout(nextStop, TOUR_MS);
+  };
+  tourButton.addEventListener('click', () => {
+    if (tour) return stopTour();
+    stops = tourStops(visible, TOUR_STOPS);
+    stop = 0;
+    if (!stops.length) return;
+    tourButton.setAttribute('aria-pressed', 'true');
+    tourButton.lastChild.textContent = 'Stop tour';
+    nextStop();
+  });
+  for (const type of ['dragstart', 'rotatestart', 'pitchstart', 'zoomstart']) map.on(type, (e) => e.originalEvent && stopTour());
 
   const blockAt = (e) => {
     const hit = map.queryRenderedFeatures(e.point, { layers: ['solid', 'glass', 'ghost', 'shell'] })[0];
@@ -406,7 +561,10 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
   });
   map.on('click', (e) => {
     const b = blockAt(e);
-    if (b) onPick(b.project);
+    if (b) {
+      stopTour();
+      onPick(b.project);
+    }
   });
   map.on('movestart', () => (tip.hidden = true));
   reset.addEventListener('click', () => map.easeTo({ bearing: 0, pitch: TILT, duration: reduced ? 0 : 600 }));
@@ -452,7 +610,8 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
     select(project, fly = false) {
       if (closed) return;
       selI = project ? index.get(project) ?? -1 : -1;
-      lit();
+      if (selI >= 0 && !tagged.has(selI)) drawTags();
+      else lit();
       if (!fly || selI < 0) return;
       const b = blocks[selI];
       map.easeTo({
@@ -469,6 +628,8 @@ export async function openSkyline({ node, projects, ids, colorOf, labelOf, tiles
       closed = true;
       cancelAnimationFrame(raf);
       cancelAnimationFrame(lapseRaf);
+      stopTour();
+      clearTimeout(tagTimer);
       sizer.disconnect();
       const c = map.getCenter();
       const at = { lat: c.lat, lng: c.lng, zoom: map.getZoom() + 1 };
