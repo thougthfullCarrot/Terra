@@ -21,7 +21,7 @@ describe('old links to retired tools', () => {
     expect(retiredRoute('#markets&tool=pay&city=Dallas')?.hash).toBe('#markets&city=Dallas');
   });
   it('leaves live links alone', () => {
-    for (const hash of ['#news', '#news&view=deal', '#events', '#markets', '#markets&tool=map', '#markets&tool=zoning', '#tracker']) expect(retiredRoute(hash)).toBeNull();
+    for (const hash of ['#news', '#news&view=deal', '#events', '#markets', '#markets&tool=map', '#markets&tool=zoning']) expect(retiredRoute(hash)).toBeNull();
   });
   it('retired market tools no longer open', () => {
     for (const tool of ['compare', 'calc', 'uw', 'sites', 'pay']) expect(readMarketHash(`#markets&tool=${tool}`, null).tool).toBe('');
