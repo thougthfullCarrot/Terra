@@ -13,12 +13,15 @@ describe('old links to retired tools', () => {
     expect(retiredRoute('#property&tool=drive&city=Houston&lat=1&lng=2')?.hash).toBe('#markets&tool=map&city=Houston');
   });
   it('sends Career links to Jobs and retired market tools to the city data', () => {
-    expect(retiredRoute('#career&tool=brief&firm=CBRE')?.hash).toBe('#');
+    expect(retiredRoute('#career&tool=brief&firm=CBRE')?.hash).toBe('#markets&tool=map');
+    expect(retiredRoute('')?.hash).toBe('#markets&tool=map');
+    expect(retiredRoute('#tracker')?.hash).toBe('#markets&tool=map');
+    expect(retiredRoute('#how-title')).toBeNull();
     expect(retiredRoute('#markets&tool=calc&price=1')?.hash).toBe('#markets');
     expect(retiredRoute('#markets&tool=pay&city=Dallas')?.hash).toBe('#markets&city=Dallas');
   });
   it('leaves live links alone', () => {
-    for (const hash of ['', '#news', '#news&view=deal', '#events', '#markets', '#markets&tool=map', '#markets&tool=zoning', '#tracker']) expect(retiredRoute(hash)).toBeNull();
+    for (const hash of ['#news', '#news&view=deal', '#events', '#markets', '#markets&tool=map', '#markets&tool=zoning', '#tracker']) expect(retiredRoute(hash)).toBeNull();
   });
   it('retired market tools no longer open', () => {
     for (const tool of ['compare', 'calc', 'uw', 'sites', 'pay']) expect(readMarketHash(`#markets&tool=${tool}`, null).tool).toBe('');

@@ -14,8 +14,10 @@ on:
         default: '2'
   # Slugs rot: firms change ATS, boards get renamed. Weekly is enough to catch
   # it before the feed quietly empties out.
-  schedule:
-    - cron: '0 13 * * 1'
+  # Schedule off since the 2026-12 refocus on the Development Map (Terra is no
+  # longer a job board). Can still be run by hand.
+  # schedule:
+  #   - cron: '0 13 * * 1'
 
 jobs:
   verify:
