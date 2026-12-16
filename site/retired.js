@@ -7,7 +7,9 @@
 //
 //   #property&tool=deal&city=X   Deal of the week, now under News (#news&view=deal&city=X)
 //   #property (any other tool)   the Development Map, the closest live tool
-//   #career (any tool)           Jobs
+//   #career (any tool)           the Development Map
+//   (no hash), #jobs, #tracker   the Development Map: since the 2026-12 refocus
+//                                Terra is a development map, not a job board
 //   #markets&tool=compare|calc|uw|sites|pay   the market's City data
 //
 // Plain functions with no DOM, so the backend's tests cover them.
@@ -17,7 +19,8 @@ const RETIRED_MARKET_TOOLS = {
   calc: 'The deal calculator',
   uw: 'The underwriting model',
   sites: 'Site finder',
-  pay: 'Salary check'
+  pay: 'Salary check',
+  growth: 'Hiring vs. building'
 };
 
 const RETIRED_PROPERTY_TOOLS = {
@@ -27,9 +30,11 @@ const RETIRED_PROPERTY_TOOLS = {
   drive: 'Drive time'
 };
 
+const MAP = '#markets&tool=map';
+
 /**
- * The hash an old link should open instead, and the note to show, or null
- * when the hash names nothing retired.
+ * The hash an old link should open instead, and the note to show (empty for a
+ * silent redirect), or null when the hash names nothing retired.
  */
 export function retiredRoute(hash) {
   const params = new URLSearchParams(String(hash ?? '').replace(/^#/, ''));
@@ -41,8 +46,13 @@ export function retiredRoute(hash) {
     const name = RETIRED_PROPERTY_TOOLS[tool] ?? 'The Property tab';
     return { hash: withCity('#markets&tool=map'), note: `${name} has been retired. Here's the Development Map instead.` };
   }
+  const raw = String(hash ?? '').replace(/^#/, '');
+  if (raw === '') return { hash: MAP, note: '' };
   if (params.has('career')) {
-    return { hash: '#', note: 'The Career tools have been retired. Your jobs, saved jobs and tracker are all still here.' };
+    return { hash: MAP, note: "The Career tools have been retired. Here's the Development Map instead." };
+  }
+  if (params.has('jobs') || params.has('tracker')) {
+    return { hash: MAP, note: "Terra is now all about the Development Map. Jobs and the tracker have been retired." };
   }
   if (params.has('markets')) {
     const name = RETIRED_MARKET_TOOLS[params.get('tool')];

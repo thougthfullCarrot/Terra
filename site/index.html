@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Terra · Explore Texas real estate</title>
+    <title>Terra · The live map of Texas development</title>
     <meta
       name="description"
-      content="Find Texas commercial real estate jobs, see what's being built, follow industry news and discover local events, all in one place. Free to use with an account."
+      content="Every Texas development on one live, interactive map. Find what's being built, who's building it, and follow it from filing to finish. Plus market data, news and events. Free."
     />
     <meta name="theme-color" content="#050607" />
     <meta name="color-scheme" content="dark" />
@@ -15,16 +15,16 @@
     <!-- The preview card when a Terra link is shared in a text, Slack, LinkedIn or Discord. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Terra" />
-    <meta property="og:title" content="Terra · Explore Texas real estate" />
+    <meta property="og:title" content="Terra · The live map of Texas development" />
     <meta
       property="og:description"
-      content="Find Texas commercial real estate jobs, see what's being built, follow industry news and discover local events, all in one place. Free to use with an account."
+      content="Every Texas development on one live, interactive map. Find what's being built, who's building it, and follow it from filing to finish. Plus market data, news and events. Free."
     />
     <meta property="og:url" content="https://thougthfullcarrot.github.io/Terra/" />
     <meta property="og:image" content="https://thougthfullcarrot.github.io/Terra/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Terra: explore Texas real estate. Jobs, development map, news and events." />
+    <meta property="og:image:alt" content="Terra: the live map of Texas development, with market data, news and events." />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
       // Terra has one theme: the dark Horizon look. Set before first paint.
@@ -61,12 +61,12 @@
         <!-- Signed in: the sections (markets-view.js marks the open one). -->
         <nav class="tabs" aria-label="Sections">
           <a href="#home" id="tab-home" class="tab" hidden>Home</a>
-          <a href="#" id="tab-jobs" class="tab" aria-current="page">Jobs<span class="tab-count" id="tab-jobs-count"></span></a>
-          <a href="#tracker" id="tab-tracker" class="tab" hidden>Tracker</a>
-          <a href="#markets&amp;tool=map" id="tab-map" class="tab">Development map</a>
+          <a href="#markets&amp;tool=map" id="tab-map" class="tab" aria-current="page">Development map</a>
           <a href="#markets" id="tab-markets" class="tab">Markets</a>
           <a href="#news" id="tab-news" class="tab">News</a>
           <a href="#events" id="tab-events" class="tab">Events</a>
+          <!-- Retired in the 2026-12 refocus (Terra is a development map, not a job board); kept for the scripts that still look them up. -->
+          <span class="retired" hidden><a href="#jobs" id="tab-jobs" class="tab">Jobs<span class="tab-count" id="tab-jobs-count"></span></a><a href="#tracker" id="tab-tracker" class="tab" hidden>Tracker</a></span>
         </nav>
         <div class="appbar-actions">
           <label class="search head-search">
@@ -88,11 +88,11 @@
       <section id="gate" class="hero hz-hero" hidden aria-labelledby="gate-title">
         <!-- The Texas slab (hero-slab.js) draws itself here, behind the copy: filed cost by metro, from filed.json. -->
         <div class="hero-copy">
-          <p class="eyebrow hz-eyebrow">Commercial real estate · Texas</p>
+          <p class="eyebrow hz-eyebrow">Live development map · Texas</p>
           <!-- Live counts from stats.json (live.js startLanding); stays hidden until they arrive. -->
           <p class="live-pill" id="live-pill" hidden><span class="pulse" aria-hidden="true"></span><span><b id="live-roles">0</b> open roles at <b id="live-firms">0</b> firms<span id="live-updated"></span></span></p>
-          <h1 id="gate-title">Every Texas CRE development <em>on one map.</em></h1>
-          <p class="lede">Terra places projects from public building records on a map of Texas, with each one's stage and who is building it where the record says. Follow a project or a whole market, and find the entry-level roles behind them. Free to use.</p>
+          <h1 id="gate-title">Every Texas development, <em>on one live map.</em></h1>
+          <p class="lede">Terra places projects from public building records on a map of Texas, with each one's stage and who is building it where the record says. Follow a project from filing to finish, or a whole market, and read it next to the local market data. Free to use.</p>
           <!-- The two ways in. Either one (or Sign in, or any Create a free account further down) opens the email form below in their place (account.js). -->
           <div class="hero-ctas" id="hero-ctas">
             <button type="button" class="primary hero-cta" id="hero-map">See the map <span class="arr" aria-hidden="true">→</span></button>
@@ -123,16 +123,16 @@
           <p class="visually-hidden" id="teaser" aria-live="polite"></p>
         </div>
         <!-- Counts only: signed-out visitors never see postings. -->
-        <aside class="hero-panel" aria-label="Terra right now">
-          <div class="hero-panel-head"><b>Right now</b><span>Updated every two hours</span></div>
-          <div class="bento-box bento-map-box" id="bento-map-box" hidden><p class="bento-k">Where the roles are</p><div class="bento-map"></div><p class="bento-s"></p></div>
+        <aside class="hero-panel" aria-label="What Terra covers">
+          <div class="hero-panel-head"><b>On the map</b><span>Rebuilt every two hours</span></div>
           <div class="hero-stats">
-            <div class="bento-box"><p class="bento-k">Open roles</p><p class="bento-v" id="bento-roles">—</p><p class="bento-s">0-2 years</p></div>
-            <div class="bento-box"><p class="bento-k">Firms hiring</p><p class="bento-v" id="bento-firms">—</p><p class="bento-s">Their own boards</p></div>
             <div class="bento-box"><p class="bento-k">Markets</p><p class="bento-v">11</p><p class="bento-s">Texas metros</p></div>
+            <div class="bento-box"><p class="bento-k">Source</p><p class="bento-v">TDLR</p><p class="bento-s">Public filings + city permits</p></div>
+            <div class="bento-box"><p class="bento-k">Cost</p><p class="bento-v">$0</p><p class="bento-s">Every feature</p></div>
           </div>
-          <div class="bento-box" id="bento-top-box" hidden><p class="bento-k">Hiring most right now</p><ol class="bento-list" id="bento-top"></ol></div>
-          <p class="hero-panel-foot">Every apply button goes to the firm's own career page. Terra never stands in between.</p>
+          <p class="hero-panel-foot">Every project links back to its public record, so you can check it yourself.</p>
+          <!-- Retired job counts, kept for live.js. -->
+          <div class="retired" hidden><div id="bento-map-box"><div class="bento-map"></div><p class="bento-s"></p></div><p id="bento-roles"></p><p id="bento-firms"></p><div id="bento-top-box"><ol id="bento-top"></ol></div></div>
         </aside>
       </section>
 
@@ -162,16 +162,12 @@
         </section>
         <section class="welcome-block hz-panel" aria-labelledby="hzr-title">
           <div class="hz-copy">
-            <p class="eyebrow">Roles</p>
-            <h2 id="hzr-title">Then find the work behind it</h2>
-            <p class="hz-lede">Internships and entry-level roles pulled from each firm's own applicant board, with the link straight to the firm. Save jobs, track applications, and add a resume if you want matches scored for you.</p>
+            <p class="eyebrow">Follow</p>
+            <h2 id="hzr-title">Track it from filing to finish</h2>
+            <p class="hz-lede">Follow a single project or a whole market. Terra checks the public record every day and tells you when a filing changes stage or new projects are filed nearby.</p>
             <button type="button" class="hz-link" data-signup>Create a free account <span aria-hidden="true">→</span></button>
           </div>
-          <div class="hz-visual">
-            <p class="hz-visual-k"><span class="hz-live" aria-hidden="true"></span>Hiring most right now</p>
-            <ol class="hz-cards" id="hz-firms"></ol>
-            <p class="hz-visual-s" id="hz-cities"></p>
-          </div>
+          <div class="hz-visual retired" hidden><ol class="hz-cards" id="hz-firms"></ol><p class="hz-visual-s" id="hz-cities"></p></div>
         </section>
         <section class="welcome-block" aria-labelledby="how-title">
           <p class="eyebrow">How it works</p>
@@ -185,19 +181,19 @@
             <li>
               <span class="step-num" aria-hidden="true">2</span>
               <h3>Open the map</h3>
-              <p>Start on the Development map, or jump to Jobs, News or Events. Your welcome screen links straight to each one.</p>
+              <p>Pan and zoom across Texas, filter by city, category and stage, and open any project for its details.</p>
             </li>
             <li>
               <span class="step-num" aria-hidden="true">3</span>
               <h3>Follow what matters</h3>
-              <p>Follow a market or a single project and get an email when new filings come in. Save jobs and track applications too.</p>
+              <p>Follow a market or a single project and get an email when new filings come in or a project moves forward.</p>
             </li>
           </ol>
         </section>
 
         <section class="welcome-block" aria-labelledby="features-title">
           <p class="eyebrow">What's inside</p>
-          <h2 id="features-title">Four ways to follow Texas real estate</h2>
+          <h2 id="features-title">One map, and what moves around it</h2>
           <div class="features core-features">
             <article class="feature">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>
@@ -206,10 +202,10 @@
               <p>Projects from public building records on a map, with the stage and who is building them where the record says.</p>
             </article>
             <article class="feature">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4z" /><path d="M9 8V5h6v3" /></svg>
-              <svg class="fx-draw" viewBox="0 0 240 160" aria-hidden="true"><rect x="60" y="44" width="120" height="86" rx="6" /><path d="M96 44V30h48v14M60 80h120" /><rect x="112" y="74" width="16" height="14" rx="2" /></svg>
-              <h3>Jobs</h3>
-              <p>Internships and roles asking for 0-2 years, read from firm career boards. Apply buttons go to the firm's own page.</p>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" /></svg>
+              <svg class="fx-draw" viewBox="0 0 240 160" aria-hidden="true"><path d="M40 130h160M60 130V90M100 130V50M140 130V76M180 130V36" /></svg>
+              <h3>Market data</h3>
+              <p>Rents, home values, permits, population and rates for each Texas metro, side by side with what's being built.</p>
             </article>
             <article class="feature">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z" /><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" /></svg>
@@ -232,10 +228,10 @@
           <h2 id="free-title">$0. For anyone.</h2>
           <div class="free-card">
             <p>
-              Create an account with any email address. Every feature is included: the Development map, jobs, news and
-              Deal of the week, events, saved jobs and the application tracker.
+              Create an account with any email address. Every feature is included: the Development map, market data, news and
+              Deal of the week, events, and following projects and markets.
             </p>
-            <p class="muted">An account keeps your saved jobs, tracker and resume private to you.</p>
+            <p class="muted">An account keeps what you follow private to you.</p>
           </div>
         </section>
 
@@ -249,15 +245,11 @@
             </details>
             <details>
               <summary>Why do I need an account?</summary>
-              <p>Signing in confirms your email and keeps your saved jobs, tracker and profile private to you. It's free and needs only an email address.</p>
+              <p>Signing in confirms your email and keeps the projects and markets you follow private to you. It's free and needs only an email address.</p>
             </details>
             <details>
-              <summary>Where do the jobs come from?</summary>
-              <p>From each firm's own Greenhouse, Lever, Ashby, SmartRecruiters, Workday and iCIMS boards, plus a few listings from Adzuna. Terra checks them every two hours.</p>
-            </details>
-            <details>
-              <summary>Who sees my resume?</summary>
-              <p>Only you. It is stored privately, and matching runs in your browser. No AI service reads it.</p>
+              <summary>How fresh is the map?</summary>
+              <p>Terra rebuilds every two hours and reads new filings and city permits as public sources publish them. Each project links to its own record.</p>
             </details>
             <details>
               <summary>Which cities are covered?</summary>
@@ -436,7 +428,7 @@
             <div>
               <p class="hd-cap" id="home-today"></p>
               <h1 id="home-title">Welcome back.<span>Here's what moved.</span></h1>
-              <p class="hd-lede">New filings, new roles and the events coming up across Texas. Everything here is free with your account.</p>
+              <p class="hd-lede">New filings, market moves and the events coming up across Texas. Everything here is free with your account.</p>
               <p class="hd-since" id="home-since" aria-live="polite"></p>
             </div>
             <ul class="hd-stats" id="home-stats" aria-label="This week"></ul>
@@ -463,7 +455,7 @@
             </div>
             <ul class="hd-feed" id="home-feed"></ul>
           </section>
-          <section class="hd-card" aria-labelledby="home-roles-title">
+          <section class="hd-card retired" hidden aria-labelledby="home-roles-title">
             <div class="hd-card-h"><h2 id="home-roles-title">Roles for you</h2><a href="#" id="home-roles-all">All roles <span aria-hidden="true">→</span></a></div>
             <ul class="hd-roles" id="home-roles"></ul>
             <div class="hd-track" id="home-track" hidden>
@@ -484,12 +476,8 @@
         </div>
 
         <nav class="home-cards hd-places" aria-label="Terra features">
-          <a class="home-card" href="#" id="home-jobs">
-            <span class="home-card-title">Jobs</span>
-            <span class="home-card-text">Internships and 0-2 year roles from firm career boards.</span>
-            <span class="home-card-count" id="home-jobs-count" hidden></span>
-            <svg class="hd-pv" viewBox="0 0 120 90" aria-hidden="true"><path d="M0,70 L20,62 L40,66 L60,48 L80,52 L100,34 L120,30" /></svg>
-          </a>
+          <span class="retired" hidden><span id="home-jobs"></span><span id="home-jobs-count"></span></span>
+          
           <a class="home-card" href="#markets&amp;tool=map" id="home-map">
             <span class="home-card-title">Development map</span>
             <span class="home-card-text">Projects from public building records, by city and stage.</span>
@@ -512,8 +500,7 @@
           <h2 id="home-mine-title">Your account</h2>
           <ul class="home-links">
             <li><button type="button" class="link" id="home-profile">Profile</button></li>
-            <li><a href="?saved=1" id="home-saved">Saved jobs</a></li>
-            <li id="home-tracker-item" hidden><a href="#tracker">Application tracker</a></li>
+            <li class="retired" hidden><a href="?saved=1" id="home-saved">Saved jobs</a><span id="home-tracker-item"><a href="#tracker">Application tracker</a></span></li>
             <li><button type="button" class="link" id="home-tour">Take the tour again</button></li>
           </ul>
         </section>
@@ -793,8 +780,7 @@
 
       <footer class="footer">
         <p>
-          Development filings come from TDLR TABS. Postings come from each firm's own Greenhouse, Lever, Ashby, SmartRecruiters, Workday and iCIMS boards. Apply links go to the firm,
-          not to Terra.
+          Development filings come from TDLR TABS and city permit portals. Market figures come from BLS, the Census Bureau and other public sources.
         </p>
         <p id="adzuna-credit" hidden>
           Some listings are <a href="https://www.adzuna.com" target="_blank" rel="noopener noreferrer">Jobs by Adzuna</a>
@@ -832,7 +818,7 @@
     <!-- First sign-in: points a new account at its profile (account.js). -->
     <dialog id="profile-prompt" class="profile-prompt" aria-labelledby="pp-title" aria-describedby="pp-text">
       <h2 id="pp-title">Let's make your profile</h2>
-      <p id="pp-text">Add your school, class year, city and resume, and Terra will score every job against them and send alerts that fit.</p>
+      <p id="pp-text">Add your city and the sectors you care about, then follow a market or a project from the map to get updates.</p>
       <div class="pp-actions">
         <button type="button" class="primary" id="pp-go">Make my profile</button>
         <button type="button" class="link" id="pp-later">Maybe later</button>
@@ -856,26 +842,25 @@
           <section class="pitch-slide cover" aria-roledescription="slide" aria-label="1 of 6: Welcome">
             <div class="pitch-copy">
               <p class="eyebrow">Welcome to Terra</p>
-              <h2>Explore Texas real estate.</h2>
-              <p class="pitch-lede">Find jobs, see what’s being built, follow industry news and discover local events—all in one place.</p>
+              <h2>The live map of Texas development.</h2>
+              <p class="pitch-lede">See what’s being built across Texas, follow the projects you care about, and read the market, news and events around them.</p>
               <p class="pitch-lede">Free to use. This takes about a minute; skip it any time.</p>
             </div>
             <div class="pitch-art" aria-hidden="true">
               <div class="pitch-icon"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6" /></svg></div>
             </div>
           </section>
-          <section class="pitch-slide" aria-roledescription="slide" aria-label="2 of 6: Jobs">
+          <section class="pitch-slide" aria-roledescription="slide" aria-label="2 of 6: Follow projects">
             <div class="pitch-copy">
-              <p class="eyebrow">Jobs</p>
-              <h2>Entry-level roles, straight from the firms.</h2>
+              <p class="eyebrow">Follow</p>
+              <h2>Track projects from filing to finish.</h2>
               <ul class="pitch-points">
-                <li>Internships and roles asking for 0-2 years, read from firm career boards.</li>
-                <li>Save jobs and move them through the application tracker.</li>
-                <li>Add a resume on your profile and strong matches are marked for you.</li>
+                <li>Follow a single project, or a whole market, from the map.</li>
+                <li>Get an email when a filing changes or new projects are filed.</li>
               </ul>
             </div>
             <div class="pitch-art" aria-hidden="true">
-              <div class="pitch-icon"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4z" /><path d="M9 8V5h6v3" /></svg></div>
+              <div class="pitch-icon"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" /></svg></div>
             </div>
           </section>
           <section class="pitch-slide" aria-roledescription="slide" aria-label="3 of 6: Development map">

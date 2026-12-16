@@ -1176,7 +1176,7 @@ function redirectRetired() {
   const route = retiredRoute(location.hash);
   if (!route) return;
   history.replaceState(null, '', `${location.pathname}${location.search}${route.hash === '#' ? '' : route.hash}`);
-  toast(route.note);
+  if (route.note) toast(route.note);
 }
 redirectRetired();
 // Registered before the sections' own listeners, so they read the new hash.

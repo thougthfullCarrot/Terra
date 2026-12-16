@@ -8,8 +8,10 @@ name: Collect postings
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 */2 * * *'
+  # Schedule off since the 2026-12 refocus on the Development Map (Terra is no
+  # longer a job board). Can still be run by hand.
+  # schedule:
+  #   - cron: '0 */2 * * *'
 
 # A slow pass must never overlap the next one: two collectors writing the same
 # postings would race on first_seen.

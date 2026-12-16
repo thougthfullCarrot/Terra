@@ -15337,3 +15337,20 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 .alert-me.on svg { fill: currentColor; }
 .alert-me:disabled { opacity: 0.6; cursor: progress; }
 @media (prefers-reduced-motion: reduce) { .alert-me svg { transition: none; } }
+
+/* 2026-12 refocus: Terra is a live development map, not a job board. The job
+   pieces stay in the page because scripts still look them up, but are never shown. */
+.retired,
+#jobs-view,
+#tracker-view,
+#today,
+#new-roles,
+.head-search,
+#m-tool-growth,
+.profile .uploads,
+#upload-status,
+#alert-settings,
+#prof-progress,
+#adzuna-credit {
+  display: none !important;
+}

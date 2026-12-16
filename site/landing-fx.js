@@ -93,7 +93,7 @@ function intro(gate) {
   };
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((t) => addEventListener(t, close, { passive: true }));
   // The tagline fades up into place (style.css .fx-intro-tag.in).
-  tag.textContent = 'Texas real estate, live.';
+  tag.textContent = 'Texas development, live.';
   setTimeout(() => tag.classList.add('in'), 900);
   setTimeout(close, 2900);
   // If the page turns out to be signed in, drop the card at once.
