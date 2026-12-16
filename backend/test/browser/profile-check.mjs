@@ -212,12 +212,12 @@ for (const size of ['desk', 'phone', 'zoom']) {
       if (!before) {
         const m = await measure(page);
         log(`${tag}: no page error`, !page.errors.length, page.errors.join(' | '));
-        log(`${tag}: completion card is heading, bar, then one step per row`, m.stacked && !m.overlap, JSON.stringify({ stacked: m.stacked, overlap: m.overlap }));
-        log(`${tag}: every open step is clickable`, m.clickable, `${m.links} open`);
+        // Since the 2026-12 refocus (Terra is a development map, not a job board) the
+        // completion card, resume and daily job alerts are hidden; check they stay hidden.
+        log(`${tag}: retired job sections are hidden`, await page.evaluate(() => ['prof-progress', 'resume-file', 'alert-settings'].every((id) => { const el = document.getElementById(id); return el && !el.checkVisibility(); })));
         log(`${tag}: About you is ${size === 'desk' ? 'two columns' : 'one column'}`, m.cols === (size === 'desk' ? 2 : 1), `${m.cols} columns`);
         log(`${tag}: full field labels, same-size inputs`, m.labelsFull && m.sameHeight && m.sameWidth, JSON.stringify({ labels: m.labelsFull, h: m.sameHeight, w: m.sameWidth }));
         log(`${tag}: sidebar and form ${size === 'desk' ? 'side by side, tops aligned' : 'stacked'}`, size === 'desk' ? m.sideBySide && m.topAligned : m.stackedSide);
-        log(`${tag}: equal spacing between Resume, About you and Daily job alerts`, m.gaps[0] === m.gaps[1] && m.gaps[0] > 0, m.gaps.join('/'));
         log(`${tag}: long name and email fit, no sideways scroll`, m.noSideScroll && m.emailFits && m.nameFits);
       }
       await page.context().close();
@@ -235,35 +235,6 @@ if (!before) {
     await page.waitForTimeout(500);
     const status = await page.locator('#profile-status').innerText();
     log('saving with only a name works, alerts stay off', saves.length === 1 && saves[0].name === 'Pat Rivera' && saves[0].email_alerts === false && status === 'Saved.', status);
-    log('the card updates after saving', (await page.locator('#prof-steps li.done').count()) === 1);
-    await page.check('input[name="emailAlerts"]');
-    await page.click('#profile-save');
-    await page.waitForTimeout(500);
-    log('turning alerts on saves and confirms', saves.at(-1)?.email_alerts === true && (await page.locator('#profile-status').innerText()).includes('each morning'));
-    await page.context().close();
-  }
-  // Keyboard: Tab reaches each open step; Enter moves focus to its field.
-  {
-    const page = await open('desk', 'dark', 'partial');
-    await page.locator('#profile-close').focus();
-    const reached = [];
-    for (let i = 0; i < 12; i++) {
-      await page.keyboard.press('Tab');
-      const t = await page.evaluate(() => (document.activeElement?.closest('#prof-steps') ? document.activeElement.textContent : ''));
-      if (t) reached.push(t);
-    }
-    const open_ = await page.locator('#prof-steps .link').allInnerTexts();
-    log('Tab reaches every open step', open_.every((t) => reached.includes(t)), reached.join(', '));
-    await page.locator('#prof-steps .link', { hasText: 'Home city' }).focus();
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(600);
-    log('Enter on a step focuses its field', await page.evaluate(() => document.activeElement?.name === 'homeCity'));
-    const ring = await page.locator('#prof-steps .link').first().evaluate((el) => {
-      el.focus();
-      const s = getComputedStyle(el);
-      return s.outlineStyle !== 'none' || s.boxShadow !== 'none';
-    });
-    log('focused steps show a focus ring', ring);
     await page.context().close();
   }
 }
