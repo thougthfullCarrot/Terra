@@ -96,77 +96,12 @@ jobs:
             node --check --input-type=module < "$f" || { echo "::error file=site/$(basename "$f")::syntax error"; exit 1; }
           done
 
-      # How long each job has been up and how often it was reposted
-      # (backend/src/site/history.ts). Kept beside the repo, never in site/:
-      # with accounts on, the job list is members-only.
-      - name: Restore the job history
-        uses: actions/cache/restore@v4
-        with:
-          path: job-history.json
-          key: job-history-none
-          restore-keys: job-history-
-
-      # Each board job with when it was last verified, so a board that fails
-      # for one build keeps its jobs (marked as not freshly verified) instead of
-      # dropping them (backend/src/site/retain.ts).
-      - name: Restore the retained jobs
-        uses: actions/cache/restore@v4
-        with:
-          path: job-retain.json
-          key: job-retain-none
-          restore-keys: job-retain-
-
-      - name: Export postings from the live boards
-        # Optional. With these set, Adzuna search results join the board
-        # postings; without them the site is built from the boards alone.
-        env:
-          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
-          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
-          # Optional, free: https://developer.usajobs.gov/apirequest/
-          USAJOBS_API_KEY: ${{ secrets.USAJOBS_API_KEY }}
-          USAJOBS_EMAIL: ${{ secrets.USAJOBS_EMAIL }}
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          TERRA_SHEET_ID: ${{ vars.TERRA_SHEET_ID }}
-          # Pull requests read the firm list but never write to the sheet.
-          SHEETS_WRITE: ${{ github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch }}
+      # Terra stopped being a job board in the 2026-12 refocus on the
+      # Development Map, so no job boards are read. The app still loads a feed
+      # file at sign-in, so an empty one is written in its place.
+      - name: Write an empty job feed
         run: |
-          set -o pipefail
-          npm run --silent export:site -- --history ../job-history.json --retain ../job-retain.json --coverage ../job-coverage.json --review ../job-review.json --samples 2>&1 | tee /tmp/export.log
-
-      # Postings held back because they state no experience and nothing says
-      # entry level. Kept as a run artifact for a person to look through;
-      # never published to the site.
-      - name: Keep the review list
-        if: always() && hashFiles('job-review.json') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: job-review
-          path: job-review.json
-          retention-days: 14
-
-      # Per-board status (read in full, in part, failed) and why each job was
-      # left out, for coverage checks.
-      - name: Keep the board coverage
-        if: always() && hashFiles('job-coverage.json') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: job-coverage
-          path: job-coverage.json
-          retention-days: 14
-
-      - name: Cache the retained jobs
-        if: hashFiles('job-retain.json') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: job-retain.json
-          key: job-retain-${{ github.run_id }}-${{ github.run_attempt }}
-
-      - name: Cache the job history
-        if: hashFiles('job-history.json') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: job-history.json
-          key: job-history-${{ github.run_id }}-${{ github.run_attempt }}
+          jq -n '{generatedAt: (now | todate), boards: {polled: 0, failed: 0}, cities: [], jobs: []}' > ../site/postings.json
 
       # Market data changes monthly (BLS) and yearly (Census), and keyless
       # BLS allows 25 requests a day, so a good file is cached for the day and
@@ -625,23 +560,6 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: npm run --silent sync:sheets
-
-      # Counts only (how many roles and firms, the three firms hiring most, roles per city for the map),
-      # so the sign-in page can show there are real jobs behind it. No
-      # posting leaves the members-only feed.
-      - name: Publish job counts for the sign-in page
-        if: steps.accounts.outputs.enabled == 'true'
-        run: |
-          if [ -f ../site/postings.json ]; then
-            jq -c '{
-              generatedAt,
-              roles: (.jobs | length),
-              firms: ([.jobs[].firm] | unique | length),
-              topFirms: ([.jobs[].firm] | group_by(.) | map({firm: .[0], n: length}) | sort_by(-.n) | .[:3] | map(.firm)),
-              byCity: ([.jobs[].city | select(. != null and . != "")] | group_by(.) | map({city: .[0], n: length}) | sort_by(-.n))
-            }' ../site/postings.json > ../site/stats.json
-            cat ../site/stats.json
-          fi
 
       # Totals only (filed cost per metro over the last 24 months, split by category) for the
       # landing page's Texas slab. No project leaves the members-only market files.
