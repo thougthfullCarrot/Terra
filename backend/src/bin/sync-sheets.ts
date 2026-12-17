@@ -1,37 +1,36 @@
 /**
  * Copy the website's data into the owner's Google Sheet.
  *
- *   npm run sync:sheets                      # reads ../site/postings.json and ../site/market.json
+ *   npm run sync:sheets                      # reads ../site/market.json
  *
  * Needs GOOGLE_SERVICE_ACCOUNT_JSON and TERRA_SHEET_ID; without them it says so
- * and exits cleanly. Writes three tabs, each replaced whole:
+ * and exits cleanly. Writes two tabs, each replaced whole:
  *
- *   Jobs      every posting on the site
  *   Market    the market data table
  *   Sign-ups  one row per account: join date, email, access, school, grad
  *             year, major. Needs SUPABASE_URL and SERVICE_ROLE_KEY. Resumes,
  *             pictures and profile text never leave Supabase.
+ *
+ * The Jobs tab is never touched: the job board is retired, postings.json is
+ * now an empty placeholder, and the rows already in Jobs are kept for reuse.
  *
  * Each tab is independent: one failing is reported and the others still go.
  */
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { SiteSnapshot } from '../site/snapshot.js';
 import type { MarketSnapshot } from '../market/snapshot.js';
 import { sheetsClientFromEnv } from '../sheets/env.js';
 import {
-  JOBS_TAB,
   MARKET_TAB,
   SIGNUPS_TAB,
-  jobRows,
   marketRows,
   signupRows,
   type SignupProfile,
   type SignupSubscription,
   type SignupUser
 } from '../sheets/tables.js';
-import type { Cell } from '../sheets/google.js';
+import type { Cell, SheetsClient } from '../sheets/google.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE = resolve(here, '../../../site');
@@ -73,43 +72,55 @@ async function signups(): Promise<Cell[][] | null> {
   return signupRows(users, profiles, subscriptions, new Date());
 }
 
-async function main(): Promise<void> {
-  const sheets = sheetsClientFromEnv();
-  if (!sheets) {
-    console.log('Google Sheets not set up (GOOGLE_SERVICE_ACCOUNT_JSON, TERRA_SHEET_ID); nothing to copy.');
-    return;
-  }
+/** The only tabs this script writes. Jobs is deliberately absent. */
+export const SYNCED_TABS = [MARKET_TAB, SIGNUPS_TAB] as const;
 
-  const postings = await readJson<SiteSnapshot>(resolve(SITE, 'postings.json'));
-  const market = await readJson<MarketSnapshot>(resolve(SITE, 'market.json'));
+type SheetsWriter = Pick<SheetsClient, 'ensureTabs' | 'replaceTab'>;
 
+export async function syncSheets(
+  sheets: SheetsWriter,
+  sources: { market: MarketSnapshot | null; signups: () => Promise<Cell[][] | null> },
+  log: Pick<Console, 'log' | 'error'> = console
+): Promise<number> {
   const tabs: { title: string; rows: () => Promise<Cell[][] | null>; skip: string }[] = [
-    { title: JOBS_TAB, rows: async () => (postings ? jobRows(postings) : null), skip: 'no postings file this run' },
-    { title: MARKET_TAB, rows: async () => (market ? marketRows(market) : null), skip: 'no market data file this run' },
-    { title: SIGNUPS_TAB, rows: signups, skip: 'accounts are not set up' }
+    { title: MARKET_TAB, rows: async () => (sources.market ? marketRows(sources.market) : null), skip: 'no market data file this run' },
+    { title: SIGNUPS_TAB, rows: sources.signups, skip: 'accounts are not set up' }
   ];
 
   await sheets.ensureTabs(tabs.map((tab) => tab.title));
+  log.log('Jobs: left as is (job board retired; saved rows kept).');
 
   let failed = 0;
   for (const tab of tabs) {
     try {
       const rows = await tab.rows();
       if (!rows) {
-        console.log(`${tab.title}: skipped, ${tab.skip}.`);
+        log.log(`${tab.title}: skipped, ${tab.skip}.`);
         continue;
       }
       await sheets.replaceTab(tab.title, rows);
-      console.log(`${tab.title}: wrote ${rows.length - 1} rows.`);
+      log.log(`${tab.title}: wrote ${rows.length - 1} rows.`);
     } catch (error) {
       failed++;
-      console.error(`${tab.title}: ${error instanceof Error ? error.message : String(error)}`);
+      log.error(`${tab.title}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  if (failed) process.exitCode = 1;
+  return failed;
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-});
+async function main(): Promise<void> {
+  const sheets = sheetsClientFromEnv();
+  if (!sheets) {
+    console.log('Google Sheets not set up (GOOGLE_SERVICE_ACCOUNT_JSON, TERRA_SHEET_ID); nothing to copy.');
+    return;
+  }
+  const market = await readJson<MarketSnapshot>(resolve(SITE, 'market.json'));
+  if (await syncSheets(sheets, { market, signups })) process.exitCode = 1;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}
