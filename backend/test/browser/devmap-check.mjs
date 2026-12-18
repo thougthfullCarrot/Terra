@@ -769,6 +769,21 @@ for (const city of ['San Antonio', 'Houston'].filter((c) => byCity.has(c))) {
   await ctx.close();
 }
 
+// Exercise the same entry point as the navigation bar. Only local assets are needed.
+{
+  const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  await page.goto(`${base}#markets&tool=map&view=copper&city=${encodeURIComponent(biggest)}`);
+  const frame = page.frameLocator('.copper-workspace iframe');
+  const count = byCity.get(biggest).length.toLocaleString('en-US');
+  await frame.locator('.stats').filter({hasText: count + ' filings'}).waitFor({timeout: 30000});
+  log('Copper loads the complete metro data', await frame.locator('#cityLabel').innerText() === biggest);
+  log('Copper offers neighborhood shortcuts', await frame.locator('#districtPicks button').count() === 3);
+  await frame.locator('#q').fill('unmatched-terra-query-981236');
+  log('Copper text filter clears unmatched projects', (await frame.locator('#total').innerText()).startsWith('0 '));
+  await page.close();
+}
+
 await browser.close();
 server.close();
 const failed = results.filter((r) => !r.ok).length;

@@ -1,3 +1,4 @@
+import { copperMap } from './copper.js';
 // markets-view.js — draws the market data section. The rules live in market.js.
 //
 // The page's sections (Jobs, Tracker, the Development Map, Market data, News and Events) are switched by the URL hash
@@ -227,7 +228,7 @@ function render() {
   else delete document.body.dataset.workspace;
   for (const name of ['', 'map', 'leases', 'reports', ...INSIGHTS]) {
     const link = $(`m-tool-${name || 'data'}`);
-    link.href = writeMarketHash({ ...state, tool: name, compare: [] });
+    link.href = writeMarketHash({ ...state, tool: name, compare: [] }) + (name === 'map' ? '&view=copper' : '');
     if (tool === name) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -240,8 +241,8 @@ function render() {
     $('m-rates').replaceChildren();
     $('m-chart').replaceChildren();
     $('m-sources').replaceChildren();
-    // No metro picked yet: the all-Texas overview first; a metro opens its map.
-    $('m-body').replaceChildren((state.city ? devMap(state.city, true) : devStart()) || mapMissing());
+    // Keep the statewide view available at its original URL.
+    $('m-body').replaceChildren(((state.city || copperSelected()) ? devMap(state.city || 'Houston', true) : devStart()) || mapMissing());
     return;
   }
   if (tool) {
@@ -1116,6 +1117,10 @@ function devStart() {
   return devOverview({ data, cities, onCity: (next) => (location.hash = writeMarketHash({ ...state, tool: 'map', city: next })) });
 }
 
+function copperSelected() {
+  return new URLSearchParams(location.hash.slice(1)).get('view') === 'copper';
+}
+
 function devMap(city, workspace = false) {
   const data = snapshot.developments;
   if (!data?.projects?.length) return '';
@@ -1126,6 +1131,14 @@ function devMap(city, workspace = false) {
     const pick = cities.includes(city) ? city : cities.includes(mapCity) ? mapCity : cities[0];
     mapCity = pick;
     loadDevFile(data, pick);
+    if (copperSelected()) {
+      return copperMap({
+        data, cities, city: pick,
+        onCity: next => {
+          location.hash = writeMarketHash({ ...state, tool: 'map', city: next }) + '&view=copper';
+        }
+      });
+    }
     return developmentMap({ data, cities, city: pick, bids: snapshot.bids, onCity: (next) => update({ city: next }), back: writeMarketHash({ ...state, tool: '', city: '' }) });
   }
   // On a city's page the switcher moves to that city's page, so changing
