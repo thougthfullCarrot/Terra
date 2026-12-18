@@ -552,7 +552,7 @@ function paintMetros(){
   for(const r of chosen?[chosen]:filtered){
    if(!dense&&!chosen&&zoom<11&&instances.filter(a=>a.t===r.type).length>=Math.max(2,Math.floor(w*h/272000)))continue; if(!r.ll||!glLayer.bank.has(r.type)||/demolition|roadway|site work only/i.test(r.n))continue
    const {x,y}=map.project(r.ll)
-   const size=chosen?Math.max(70,Math.min(425,(w-$('card').offsetWidth-23)*.91,(edge-top)*.93)):standard*(.83+.08*Math.min(3,Math.log10(1+r.v)))
+   const size=chosen?innerWidth<=760?Math.min(168,w*.42):Math.max(70,Math.min(425,(w-$('card').offsetWidth-23)*.91,(edge-top)*.93)):standard*(.83+.08*Math.min(3,Math.log10(1+r.v)))
    if(!chosen&&(x<size*.49||x>w-size*.49||y<top+size*.74||y>edge-size*.38||instances.some(a=>Math.abs(a.x-x)<(a.size+size)*.51&&Math.abs(a.y-y)<(a.size+size)*(dense?.415:.62))))continue
    instances.push({x,y,t:r.type,size,r,turn:chosen?rotation:0})
    if(instances.length>=(dense?108:Math.max(6,Math.min(18,Math.round(w*h/68000)))))break
@@ -579,7 +579,7 @@ function paintMetros(){
    }
   }
  }
- $('hint').textContent=chosen?'Concept model · Drag to turn':instances.length+' concept models · Illustrative scale'
+ $('hint').textContent=chosen?'Illustrative model · Drag to turn':instances.length+' concept models · Illustrative scale'
  return true
 }
 
@@ -722,7 +722,9 @@ function show(r,tourIndex=-1){
  card.innerHTML=nav+'<div class="mono">'+esc(r.k)+'</div><h2>'+esc(r.n)+'</h2><p>'+esc(r.m)+'</p>'+
  (r.type>=0?'<div class="model"><canvas width="656" height="400" tabindex="0" aria-label="Illustrative '+modelNames[r.type]+' model. Drag or use arrow keys to rotate."></canvas><small>'+modelNames[r.type]+' concept · Drag to turn</small></div>':'')+
  '<div class="measure"><div><small>Estimated cost</small><b>'+esc(r.c)+'</b></div><div><small>Filed</small><b>'+(r.month<0?'See source':month(r.month))+'</b></div></div>'+
- '<p>'+esc(r.addr)+'</p><p>'+esc(r.note)+'</p><p>'+esc(r.id)+' · '+esc(r.s)+'</p><a href="'+esc(r.source)+'" target="_blank" rel="noopener">'+(r.id.startsWith('CITY-')?'City records':'State filing')+' ↗</a>'
+ '<p>'+esc(r.addr)+'</p><p>'+esc(r.note)+'</p><p>'+esc(r.id)+' · '+esc(r.s)+'</p><a href="'+esc(r.source)+'" target="_blank" rel="noopener">'+(r.cityPermit?'City records':'State filing')+' ↗</a>'
+ const follow=cfg.follow?.(r)
+ if(follow)card.append(follow)
  if(!r.source)card.querySelector("a")?.remove();
  card.hidden=false;card.scrollTop=0;displayModel=card.querySelector('canvas')
  if(stopNumber>=0){
@@ -732,7 +734,7 @@ function show(r,tourIndex=-1){
  animateModel(r)
  if(r.ll){
   const w=$('map').clientWidth,h=$('map').clientHeight,available=h-$('bottom').offsetHeight-32
-  const destX=(w-card.offsetWidth-18)/2,destY=(available+70)*.5+(flat?0:r.type>=0?Math.min(50,(available-70)*.105):12)
+  const destX=innerWidth<=760?w/2:(w-card.offsetWidth-18)/2,destY=innerWidth<=760?Math.max(135,(h-card.offsetHeight+128)/2):(available+70)*.5+(flat?0:r.type>=0?Math.min(50,(available-70)*.105):12)
   map.flyTo({center:r.ll,zoom:r.type>=0?14.76:14.05,pitch:flat?0:53,bearing:flat?0:tourIndex<0?-24:[-28,18,-18,16,-24,12][tourIndex],offset:[destX-w/2,destY-h/2],duration:reduce.matches?0:1740,curve:1.34})
  }
  labels()

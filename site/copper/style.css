@@ -945,3 +945,10 @@ aside section>select{width:auto;max-width:100%;border:none;background:#0f1217bf;
  #districtPicks{max-width:95%;overflow:auto}
 }
 @media(min-width:761px){#drawer{display:none}}
+#card .follow {margin-top:12px;background:#ff9959;color:#111;padding:9px 16px;border-radius:8px}
+#card .follow[aria-pressed="true"] {background:#233a31;color:#9bebb9}
+#card .follow-status {display:block;font-size:12px}
+@media(max-width:760px){
+ main.open>aside.areaActive {padding-top:0}
+ main:has(.areaActive) #drawer {display:none}
+}

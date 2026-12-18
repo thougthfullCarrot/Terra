@@ -331,9 +331,11 @@ function end(){
  sheet.hidden=true;panel.classList.remove('areaActive');document.body.classList.remove('inspecting')
  map.getSource('walkArea').setData({type:'FeatureCollection',features:[]})
  if(!hou)map.setLayoutProperty('area','visibility','visible');if(origin)map.easeTo({...origin,duration:calm.matches?0:650})
- button.focus()
+ if(matchMedia("(max-width:760px)").matches)drawer(false);else button.focus()
 }
 function inspect(point,place=''){
+ if(!map.getSource('walkArea'))return
+ if(matchMedia('(max-width:760px)').matches)drawer(true)
  if(sheet.hidden){
   origin={center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()}
   if(!hou){pause();closeCard();if(heat){heat=false;layers()};map.setLayoutProperty('area','visibility','none')}
