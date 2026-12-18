@@ -15354,3 +15354,43 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 #adzuna-credit {
   display: none !important;
 }
+
+/* Statewide development atlas and neighborhood radius controls. */
+.devx-overview {
+  --copper: #ff9959;
+  background: radial-gradient(ellipse at 57% 48%, #1a2029 0%, #0c1016 55%, #090b0e 92%);
+}
+.devo-land { fill: #141a21; stroke: #75808c; stroke-width: 0.7; }
+.devo-pt:not(.approx) { fill: #ff9759; }
+.devo-pt.approx { stroke: #f8c099; }
+.devo-ring { stroke: var(--copper); fill: #ff91461c; }
+.devo-glow { fill: #ff883324; }
+.devo-leader { stroke: #da986c; }
+.devo-label { pointer-events: auto; stroke: #11161d; }
+.devo-num { fill: #ffb383; font-weight: 700; }
+.devo-hub:is(:hover,:focus-visible) .devo-name { fill: var(--copper); }
+.devo-eyebrow { color: var(--copper); font-size: 11px; letter-spacing: .12em; }
+.devo-title { font-size: clamp(46px,6.2vw,90px); }
+.devo-title::after { content: '.'; color: var(--copper); }
+.devo-hint, .devo-legend { color: #b9c1cb; }
+.devo-legend .sq, .devo-legend .dot, .devo-metro.on { background: var(--copper); }
+.devo-legend .ring, .devo-metro.on { border-color: var(--copper); }
+.devo-metro, .devo-scroll { border-radius: 9px; }
+.devx-places {
+  display: flex; gap: 3px; margin: 0; padding: 3px; min-width: 0; max-width: calc(100vw - 24px);
+  background: #10141af5; color: #fff; border: 1px solid #ffffff30; border-radius: 9px;
+}
+.devx-places button {
+  flex: 1; padding: 8px 10px; font: 600 12px var(--ui); background: transparent; border: 0;
+  border-radius: 6px; color: inherit; cursor: pointer; white-space: nowrap;
+}
+.devx-places button:hover, .devx-places button:focus-visible { background: #ff98562a; color: #ffc59e; }
+.devx-places button[aria-pressed=true] { background: #ff9959; color: #101318; }
+.devx-radcard .devx-places button { padding-inline: 4px; }
+.devx-radcard small { color: #bdc5d0; line-height: 1.4; }
+.devx-radcard { max-height: 46%; overflow-y: auto; }
+.devx-radius { color: #ff914a; }
+.devx-places[hidden], .devx-mapwrap.panel-open .devx-places { display: none; }
+@media (max-width: 460px) {
+  .devx-places button { padding: 8px 6px; font-size: 11px; white-space: normal; }
+}

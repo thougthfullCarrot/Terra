@@ -7,6 +7,7 @@
 //
 // Everything reads the projects the map is showing right now (after filters),
 // so the tools follow the filters. Nothing here changes the data or the list.
+import { neighborhoods } from './neighborhoods.js';
 import { SEGMENTS } from './topo-hero.js';
 
 const still = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -24,7 +25,7 @@ const STEP = 14;
  * @param o.onPick opens a project (panel and pin), as a pin click does
  * @param o.money formats a cost
  */
-export function mapTools(L, map, { shown, where, catOf, catKey, onPick, money }) {
+export function mapTools(L, map, { city, padding, onExplore, shown, where, catOf, catKey, onPick, money }) {
   const node = map.getContainer();
   let terrain = null;
   let radius = null;
@@ -53,7 +54,27 @@ export function mapTools(L, map, { shown, where, catOf, catKey, onPick, money })
   // Under the filter bar, top right of the map (the timeline holds the bottom).
   const box = document.createElement('div');
   box.className = 'devx-tools-box';
-  box.append(bar, hint);
+  const shortcuts = document.createElement('fieldset');
+  shortcuts.className = 'devx-places';
+  shortcuts.setAttribute('aria-label', 'Neighborhood shortcuts');
+  for (const [name, lat, lng] of neighborhoods[city] ?? []) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    button.title = 'Explore within one mile of ' + name + ' on the 2D map';
+    button.addEventListener('click', () => {
+      onExplore();
+      endTour();
+      setRadius(false);
+      clearRadius();
+      district = name;
+      circle = L.circle([lat, lng], { radius: 1609.344, color: 'currentColor', weight: 1.5, fillOpacity: 0.08, interactive: false, className: 'devx-radius' }).addTo(map);
+      fitDistrict();
+    });
+    shortcuts.append(button);
+  }
+  shortcuts.hidden = !shortcuts.childElementCount;
+  box.append(bar, shortcuts, hint);
   L.DomEvent.disableClickPropagation(box);
   L.DomEvent.disableScrollPropagation(box);
   node.append(box);
@@ -159,6 +180,13 @@ export function mapTools(L, map, { shown, where, catOf, catKey, onPick, money })
   canvas.hidden = true;
 
   // ---------------------------------------------------------------- Radius
+  let district = '';
+  function fitDistrict() {
+    const options = padding();
+    options.paddingTopLeft[1] = Math.max(options.paddingTopLeft[1], box.offsetTop + box.offsetHeight + 10);
+    map.fitBounds(circle.getBounds(), { ...options, animate: false });
+    fill();
+  }
   let drawingFrom = null;
   let circle = null;
   const card = document.createElement('div');
@@ -189,10 +217,11 @@ export function mapTools(L, map, { shown, where, catOf, catKey, onPick, money })
     x.setAttribute('aria-label', 'Clear the radius');
     x.textContent = '✕';
     x.addEventListener('click', clearRadius);
+    if (district) label.textContent = district + ' · ' + label.textContent;
     head.append(label, x);
     const big = document.createElement('b');
     big.className = 'rc-cost';
-    big.textContent = money(total);
+    big.textContent = money(total) || (inside.length ? 'Cost unavailable' : '$0');
     const sub = document.createElement('span');
     sub.className = 'rc-sub';
     sub.textContent = `${inside.length} ${inside.length === 1 ? 'project' : 'projects'} filed`;
@@ -206,6 +235,25 @@ export function mapTools(L, map, { shown, where, catOf, catKey, onPick, money })
       bar.append(i);
     }
     card.replaceChildren(head, big, sub, bar);
+    if (district) {
+      const radii = document.createElement('div');
+      radii.className = 'devx-places';
+      for (const distance of [0.5, 1, 3, 5]) {
+        const choice = document.createElement('button');
+        choice.type = 'button';
+        choice.textContent = distance + ' mi';
+        choice.setAttribute('aria-pressed', String(distance * 1609.344 === r));
+        choice.addEventListener('click', () => {
+          circle.setRadius(distance * 1609.344);
+          fitDistrict();
+          card.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+        });
+        radii.append(choice);
+      }
+      const note = document.createElement('small');
+      note.textContent = 'Estimated costs · Filtered map pins only, excluding approximate areas.';
+      card.append(radii, note);
+    }
     if (biggest) {
       const top = document.createElement('button');
       top.type = 'button';
@@ -229,7 +277,12 @@ export function mapTools(L, map, { shown, where, catOf, catKey, onPick, money })
     const h = card.offsetHeight || 160;
     let left = c.x + rPx + 14;
     if (left + w > size.x - 12) left = Math.max(12, c.x - rPx - 14 - w);
-    const topY = Math.min(Math.max(12, c.y - h / 2), size.y - h - 12);
+    const pad = padding();
+    const minX = Math.max(12, pad.paddingTopLeft[0] - 24);
+    const maxX = size.x - w - 12;
+    left = Math.min(maxX, Math.max(minX, left));
+    const floor = box.offsetTop + box.offsetHeight + 8;
+    const topY = Math.max(8, Math.min(Math.max(floor, c.y - h / 2), size.y - h - 12));
     card.style.transform = `translate(${Math.round(left)}px, ${Math.round(topY)}px)`;
   };
   map.on('move zoom', placeCard);
@@ -240,6 +293,7 @@ export function mapTools(L, map, { shown, where, catOf, catKey, onPick, money })
     if (event.target.closest?.('.leaflet-control, .devx-tools-box, .devx-radcard, .devx-tourcard')) return;
     event.preventDefault();
     event.stopPropagation();
+    district = '';
     drawingFrom = pointAt(event);
     circle?.remove();
     circle = L.circle(drawingFrom, { radius: 1, color: 'currentColor', weight: 1.5, fillOpacity: 0.08, interactive: false, className: 'devx-radius' }).addTo(map);
@@ -283,6 +337,7 @@ export function mapTools(L, map, { shown, where, catOf, catKey, onPick, money })
     }
   }
   function clearRadius() {
+    district = '';
     circle?.remove();
     circle = null;
     card.hidden = true;
@@ -388,6 +443,7 @@ export function mapTools(L, map, { shown, where, catOf, catKey, onPick, money })
   });
   node.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
+      clearRadius();
       if (tour) endTour();
       if (radius) setRadius(false);
     }
@@ -397,9 +453,11 @@ export function mapTools(L, map, { shown, where, catOf, catKey, onPick, money })
   return {
     /** The toolbar, for the map's other controls (the 2D/3D switch). */
     bar,
+    shortcuts,
     say,
     /** Ends a tour and a radius (the 3D view took over). */
     stop() {
+      clearRadius();
       if (tour) endTour();
       if (radius) setRadius(false);
     },

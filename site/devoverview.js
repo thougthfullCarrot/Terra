@@ -54,15 +54,20 @@ export function compactCount(n) {
   return String(n);
 }
 
-/** Per metro: filings on record (the build's TABS count when present) and the projects drawn. */
+/** Use one comparable measure across the entire map, even after a partial TABS read. */
 export function metroCounts(data, cities) {
-  const read = new Map((data?.metros ?? []).map((m) => [m.city, m.filings]));
-  return cities
-    .map((city) => {
-      const listed = (data?.projects ?? []).filter((p) => p.city === city);
-      return { city, filings: Number.isFinite(read.get(city)) ? read.get(city) : listed.length, listed };
-    })
-    .sort((a, b) => b.filings - a.filings);
+  const source = new Map((data?.metros ?? []).map((m) => [m.city, m]));
+  const metros = cities.map((city) => ({
+    city,
+    listed: (data?.projects ?? []).filter((p) => p.city === city)
+  }));
+  const useListed = metros.some(({ city, listed }) => {
+    const m = source.get(city);
+    return !Number.isSafeInteger(m?.filings) || m.complete === false || m.filings < listed.length;
+  });
+  return metros.map(({ city, listed }) => ({
+    city, listed, useListed, filings: useListed ? listed.length : source.get(city).filings
+  })).sort((a, b) => b.filings - a.filings);
 }
 
 export function devOverview({ data, cities, onCity }) {
@@ -73,11 +78,12 @@ export function devOverview({ data, cities, onCity }) {
   const box = el('section', 'devx-overview');
   box.setAttribute('aria-labelledby', 'devo-title');
 
+  const unit = metros[0]?.useListed ? 'listed projects' : 'filings';
   const head = el('div', 'devo-head');
   head.append(
-    el('p', 'devo-eyebrow', `${total.toLocaleString('en-US')} filings · ${pinned.length.toLocaleString('en-US')} shown`),
+    el('p', 'devo-eyebrow', `${total.toLocaleString('en-US')} ${unit} · ${pinned.length.toLocaleString('en-US')} shown`),
     Object.assign(el('h2', 'devo-title', 'Texas'), { id: 'devo-title' }),
-    el('p', 'devo-hint', 'Pick a metro to open its map.')
+    el('p', 'devo-hint', 'Choose a metro to explore.')
   );
 
   // The state, projected the way the landing map does it (live.js).
@@ -90,7 +96,16 @@ export function devOverview({ data, cities, onCity }) {
   const w = Math.max(...xs) - minX + pad + 36; // room for the Galveston label
   const h = Math.max(...ys) - minY + pad;
   const map = svg('svg', { viewBox: `${minX.toFixed(1)} ${minY.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`, class: 'devo-map', role: 'group', 'aria-label': 'Texas development filings by metro' });
-  map.append(svg('path', { class: 'devo-land', d: `M${land.map((p) => p.map((n) => n.toFixed(1)).join(',')).join('L')}Z` }));
+  const defs = svg('defs');
+  const grid = svg('pattern', { id: 'devo-grid', width: 24, height: 24, patternUnits: 'userSpaceOnUse' });
+  grid.append(svg('path', { d: 'M24 0H0V24', stroke: '#fff', opacity: 0.08, fill: 'none' }));
+  defs.append(grid);
+  map.append(defs);
+  const outline = `M${land.map((p) => p.map((n) => n.toFixed(1)).join(',')).join('L')}Z`;
+  map.append(svg('path', { class: 'devo-land', d: outline }));
+
+  const texture = svg('path', { d: outline, fill: 'url(#devo-grid)' });
+  map.append(texture);
 
   // Every headline filing at its own point: square = plans reviewed, dot = registered, hollow = approximate location.
   const points = svg('g', { class: 'devo-points', 'aria-hidden': 'true' });
@@ -111,7 +126,7 @@ export function devOverview({ data, cities, onCity }) {
     const at = TEXAS_PLACES[m.city];
     if (!at) continue;
     const [x, y] = project(at);
-    const hub = svg('g', { class: 'devo-hub', tabindex: 0, role: 'button', 'aria-label': `${m.city}: ${m.filings.toLocaleString('en-US')} filings. Open its map.` });
+    const hub = svg('g', { class: 'devo-hub', tabindex: 0, role: 'button', 'aria-label': `${m.city}: ${m.filings.toLocaleString('en-US')} ${unit}. Open its map.` });
     const ring = svg('circle', { class: 'devo-ring', cx: x.toFixed(1), cy: y.toFixed(1) });
     const hit = svg('circle', { class: 'devo-hit', cx: x.toFixed(1), cy: y.toFixed(1) });
     const glow = svg('circle', { class: 'devo-glow', cx: x.toFixed(1), cy: y.toFixed(1) });

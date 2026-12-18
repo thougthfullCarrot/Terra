@@ -1351,7 +1351,8 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
       else map.flyTo(target, zoom, { duration: 0.6 });
     }
   };
-  tools = mapTools(L, map, { shown: () => shown, where, catOf, catKey: projectCategory, onPick, money });
+  let openFlat = () => {};
+  tools = mapTools(L, map, { city, padding, onExplore: () => openFlat(), shown: () => shown, where, catOf, catKey: projectCategory, onPick, money });
 
   // ---- 2D / 3D: the same projects as blocks as tall as their filed cost (devmap-skyline.js).
   // 3D is the default where the browser can draw it; the flat map is one click away and the choice is
@@ -1387,6 +1388,7 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
     enterSky = async () => {
       if (sky || skyBusy || map !== liveMap) return;
       skyBusy = true;
+      tools.shortcuts.disabled = true;
       tall.setAttribute('aria-busy', 'true');
       tools.stop();
       tools.say('Loading the 3D view…');
@@ -1417,6 +1419,7 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
         setTimeout(() => tools.say(''), 4000);
       } finally {
         skyBusy = false;
+        tools.shortcuts.disabled = false;
         tall.removeAttribute('aria-busy');
         syncView();
       }
@@ -1430,6 +1433,7 @@ async function drawMap(node, wrap, projects, city, catOf, reports = null, small 
       if (at) map.setView([at.lat, at.lng], Math.round(at.zoom), { animate: false });
       draw();
     };
+    openFlat = leave;
     flat.addEventListener('click', leave);
     tall.addEventListener('click', () => enterSky());
     map.on('unload', () => {
