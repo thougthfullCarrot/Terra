@@ -317,7 +317,7 @@ function drawMarket() {
   }
   $('home-mk-total').textContent = shortMoney(row.cost);
   $('home-mk-sub').textContent = `${metro} · ${row.n.toLocaleString('en-US')} filings`;
-  $('home-mk-open').href = `#markets&tool=map&city=${encodeURIComponent(metro)}`;
+  $('home-mk-open').href = `#markets&tool=map&view=copper&city=${encodeURIComponent(metro)}`;
   $('home-metros').replaceChildren(
     ...metroChoices(rows, metro).map((city) => {
       const b = el('button', 'hd-pill', city);
