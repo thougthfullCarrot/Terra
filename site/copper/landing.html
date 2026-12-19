@@ -220,7 +220,7 @@ for(let d of cities){
  d.towers.sort((a,b)=>a.y-b.y)
  if(coords[d.city]){
  let [x,y]=coords[d.city]
- $('#pins').insertAdjacentHTML('beforeend','<a href="'+mapURL(d.city)+'" style="left:'+x/8+'%;top:'+y/6.2+'%">'+d.city+' <strong>'+money(d.cost)+'</strong></a>')
+ $('#pins').insertAdjacentHTML('beforeend','<a href="'+mapURL(d.city)+'" style="left:'+x/8+'%;top:'+y/6.2+'%">'+htmlText(d.city)+' <strong>'+money(d.cost)+'</strong></a>')
  }
 }
 function draw(t){
@@ -761,7 +761,12 @@ function start(){window.terraBuildings?.prefetch(4);model=undefined;opening=true
  intro.effect.setKeyframes(intro.effect.getKeyframes().map((k,i)=>({...k,easing:i===2?'cubic-bezier(.74,.01,.17,1)':'ease-out'})))
  intro.onfinish=enter}
 el('pStart').onclick=start
-if(location.search.includes('tour')||(!location.hash&&!sessionStorage.getItem('terra-intro-v3')&&!reduced.matches)){sessionStorage.setItem('terra-intro-v2','1');start()}
+let firstVisit=true
+try { firstVisit=!sessionStorage.getItem('terra-intro-v3') } catch {}
+if(location.search.includes('tour')||(!location.hash&&firstVisit&&!reduced.matches)){
+ try { sessionStorage.setItem('terra-intro-v3','1') } catch {}
+ start()
+}
 })();
 
 
