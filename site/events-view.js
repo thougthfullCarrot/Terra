@@ -1,3 +1,4 @@
+import { panorama, illustration } from './copper/press.js';
 // events-view.js — draws the events section. The rules live in events.js.
 //
 // Real estate networking and industry events by city, from events.json
@@ -125,6 +126,7 @@ async function show() {
 }
 
 function render() {
+  panorama('events',state.city);
   const now = new Date();
   const counts = eventCounts(file, now);
   $('e-cities').replaceChildren(

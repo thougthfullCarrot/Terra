@@ -1,3 +1,4 @@
+import { panorama, illustration } from './copper/press.js';
 // news-view.js — draws the news section. The rules live in news.js.
 //
 // Commercial real estate headlines by city, from news.json (Google News
@@ -161,6 +162,7 @@ function showDeal() {
   const raw = readNewsHash(location.hash, null).dealCity;
   const city = DEAL_MARKETS.includes(raw) ? raw : '';
   $('n-deal-city').value = city;
+  panorama('news',city);
   const body = $('n-deal');
   body.replaceChildren(stateBox('Loading…', 'loading'));
   $('n-deal-sources').replaceChildren();
@@ -179,6 +181,7 @@ const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric',
 const dayText = (day) => SHORT.format(new Date(day * DAY_MS));
 
 function render() {
+  panorama('news',state.city);
   $('n-city').value = state.city;
 
   const counts = topicCounts(file, state.city);
@@ -306,6 +309,7 @@ function fillLead(headline, preview) {
 
 /** Under the lead: read at the publisher, save, the city's market pages and up to three related stories. */
 function addLeadExtras(lead, headline) {
+  illustration(lead, headline);
   const box = el('div', 'news-extra');
   const actions = el('div', 'news-actions');
   const read = el('a', 'news-read', `Read at ${headline.source || 'the publisher'} ↗`);
