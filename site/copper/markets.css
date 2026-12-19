@@ -138,3 +138,35 @@ body[data-section] :is(.event-card,.news-item).card{background:#131519;border-ra
  .mk-table tr>:last-child{display:none}
 }
 @media(prefers-reduced-motion:reduce){.mk-host *{animation:none;transition:none}}
+/* News filters as one compact bar: section tabs, then the city picker beside the topic chips. */
+#news-view .news-rail .market-tools{display:inline-flex;gap:4px;padding:4px;border:1px solid #ffffff1f;border-radius:999px;background:#ffffff08}
+#news-view .news-rail .market-tools .chip{min-height:32px;padding:0 16px;border:0;border-radius:999px;background:none;color:#b9bdc4;font:600 13px Archivo,system-ui,sans-serif;letter-spacing:0}
+#news-view .news-rail .market-tools .chip[aria-current]{background:#ff904722;color:#ffab78}
+@media(min-width:1280px){
+ #news-view .news-rail #news-controls{flex-wrap:nowrap;align-items:flex-end;gap:20px;margin-top:22px;padding-bottom:18px;border-bottom:1px solid #ffffff17}
+ #news-view .news-rail #news-controls>*{width:auto;flex:none}
+ #news-view .news-rail #news-controls>.market-tools{flex:none;align-self:center;margin-right:8px}
+ #news-view .news-rail #n-headline-filters,#news-view .news-rail #n-deal-filters{width:220px}
+ #news-view .news-rail #n-topics-group{flex:1 1 auto;min-width:0;display:grid;gap:8px}
+ #news-view .news-rail #n-topics{display:flex;flex-wrap:wrap;gap:6px}
+ #news-view .news-rail #n-topics .chip{display:inline-flex;gap:8px;width:auto;height:auto;min-height:34px;padding:0 13px;border:1px solid #ffffff24!important;font-size:13px}
+ #news-view .news-rail #n-topics .chip:is([aria-pressed=true],[aria-current],.active){border-color:#ff904782!important}
+ #news-view .news-rail #n-topics .chip:is([aria-pressed=true],[aria-current],.active) .chip-count{color:#ffab78}
+ #news-view .news-explore{margin-top:12px}
+}
+#news-view #news-controls .market-tools a.chip{border-radius:999px}
+#news-view #news-controls .market-tools a.chip[aria-current]{background:#ff904722;color:#ffab78;box-shadow:none}
+#news-view .news-rail #n-topics .chip{border-radius:999px;background:#ffffff06;color:#d6d9de}
+#news-view .news-rail #n-topics .chip .chip-count{color:#7d828b;font-variant-numeric:tabular-nums}
+#news-view .news-rail #n-topics .chip:is([aria-pressed=true],[aria-current],.active){background:#ff904722;color:#ffab78}
+#news-view .news-rail #n-topics .chip:hover{border-color:#ff904766!important}
+#news-view .news-lead .news-illustration,#news-view .news-lead canvas{max-height:300px}
+/* The lead story stays beside the list as it scrolls, so the left column never runs empty. */
+@media(min-width:960px) and (min-height:760px){
+ #n-list > .news-item.news-lead:not(:only-child){position:sticky!important;top:84px;align-self:start}
+}
+#news-view #news-controls .market-tools a.chip,#news-view .news-rail #n-topics .chip{border-radius:999px!important}
+/* The sliding highlight behind the picked tab and topic (glide.js), in copper. */
+#news-view #news-controls .glide-pill{background:#ff904726;border-radius:999px;box-shadow:inset 0 0 0 1px #ff904782}
+#news-view #news-controls .has-pill>.chip:is([aria-current],[aria-pressed=true]){color:#ffab78!important;background:transparent!important;border-color:transparent!important}
+#news-view #news-controls .has-pill>.chip:is([aria-current],[aria-pressed=true]) .chip-count{color:#ffab78}
