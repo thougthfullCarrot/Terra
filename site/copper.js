@@ -40,11 +40,11 @@ export function copperMap({data,cities,city,onCity}) {
   cities.forEach(c=>select.add(new Option(c,c,false,c===city)));
   select.add(new Option('All Texas', ''));
   select.add(new Option('Standard map & tools', 'tools'));
-  const tools = '#markets&tool=map&city=' + encodeURIComponent(city);
+  const tools = '#markets&tool=map&view=classic&city=' + encodeURIComponent(city);
   select.onchange = () => {
     if (select.value === 'tools') location.hash = tools;
     else if (select.value) onCity(select.value);
-    else location.hash = '#markets&tool=map';
+    else location.hash = '#markets&tool=map&view=overview';
   };
   const frame = document.createElement('iframe');
   frame.title = city + ' development map';

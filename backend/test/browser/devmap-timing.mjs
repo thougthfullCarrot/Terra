@@ -57,7 +57,7 @@ for (const vp of [
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.mobile, hasTouch: !!vp.mobile, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-    await page.goto(`${base}#markets&tool=map&city=${encodeURIComponent(city)}`);
+    await page.goto(`${base}#markets&tool=map&view=classic&city=${encodeURIComponent(city)}`);
     await page.waitForSelector('.dev-map.leaflet-container', { timeout: 30000 });
     await page.waitForFunction((n) => document.querySelectorAll('.dev-list .dev-item').length === n, count, { timeout: 30000 });
     await page.waitForTimeout(400);

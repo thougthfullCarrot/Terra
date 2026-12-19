@@ -136,7 +136,8 @@ function metricFor(key) {
 function update(change) {
   state = { ...state, ...change };
   // replaceState: changing a dropdown should not fill the back button's history.
-  history.replaceState(null, '', `${location.pathname}${location.search}${writeMarketHash(state)}`);
+  const suffix = state.tool === 'map' && !copperSelected() ? '&view=classic' : '';
+  history.replaceState(null, '', location.pathname + location.search + writeMarketHash(state) + suffix);
   render();
 }
 
@@ -1118,7 +1119,9 @@ function devStart() {
 }
 
 function copperSelected() {
-  return new URLSearchParams(location.hash.slice(1)).get('view') === 'copper';
+  // Old bookmarks, the All Texas picker and News supply only a city.
+  const view = new URLSearchParams(location.hash.slice(1)).get('view');
+  return view !== 'classic' && (view !== 'overview' || Boolean(state.city));
 }
 
 function devMap(city, workspace = false) {
