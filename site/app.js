@@ -41,7 +41,6 @@ import { stateBox } from './labels.js';
 import { countText, placeOf, startGateMap, startLanding, startTabSlider, texasMap } from './live.js';
 import { deadlineRing, glide, markKept, segmented, snapCards, startHighlight, startSwipe } from './jobs-fx.js';
 import { startHeroSlab } from './hero-slab.js';
-import { pagePulse, startPageTopo } from './page-topo.js';
 import { startLandingWelcome } from './landing-welcome.js';
 
 const $ = (id) => document.getElementById(id);
@@ -731,8 +730,6 @@ function swipeSave(id, node) {
   flipSaved(job);
   const button = node.querySelector('.save');
   if (button) paintSave(button, job);
-  const r = node.getBoundingClientRect();
-  pagePulse(r.left + r.width * 0.85, r.top + r.height / 2, 1);
 }
 
 function drawHiddenToggle(count) {
@@ -1237,6 +1234,6 @@ setInterval(() => {
 startTabSlider();
 startGateMap();
 startHeroSlab();
-startPageTopo();
+
 startLandingWelcome();
 startLanding();

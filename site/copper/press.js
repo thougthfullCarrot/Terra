@@ -25,7 +25,7 @@ export async function illustration(lead,headline) {
   const text=[headline.title,...(headline.topics||[])].join(' ');
   const id=/data cent/i.test(text)?'center':/apartments?|multifamily|housing/i.test(text)?'lee':
     /office|tower/i.test(text)?'hess':/industrial|warehouse|manufactur/i.test(text)?'power':
-    /retail|shop|store/i.test(text)?'retail':null;
+    /retail|shop|store/i.test(text)?'retail':/development|deals/i.test(text)?'oro':null;
   if(!id){wrap.remove();return}
   const art=await import('./art.js').catch(()=>null);
   if(art && window.houGL && canvas.isConnected)art.showcaseNews(canvas,id);
