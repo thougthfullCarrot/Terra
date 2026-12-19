@@ -14022,13 +14022,13 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
 .chip .chip-count { opacity: 0.6; }
 /* Some older rules are ID-scoped (#news-view, #markets-view, #controls);
    the Horizon chip shape and picked state win over them site-wide. */
-.chip,
+.chip:not(:where(.market-tools *,#e-cities *,#n-topics *)),
 .city-tab,
 #controls .filters label,
 .toggle,
 .saved-toggle { border-radius: 4px !important; }
-:is(#markets-view, #news-view, #events-view, #jobs-view, #home-view, #tracker-view) .chip[aria-current],
-:is(#markets-view, #news-view, #events-view, #jobs-view, #home-view, #tracker-view) .chip[aria-pressed='true'] {
+:is(#markets-view, #news-view, #events-view, #jobs-view, #home-view, #tracker-view) .chip:not(:where(.market-tools *,#e-cities *,#n-topics *))[aria-current],
+:is(#markets-view, #news-view, #events-view, #jobs-view, #home-view, #tracker-view) .chip:not(:where(.market-tools *,#e-cities *,#n-topics *))[aria-pressed='true'] {
   background: rgb(240 240 250) !important; color: #050607 !important; border-color: rgb(240 240 250) !important; box-shadow: none !important;
 }
 #controls .filters label { background: none; border: 1px solid rgb(240 240 250 / 0.2); }
@@ -14754,9 +14754,9 @@ h1 { font-stretch: 125%; font-weight: 800; text-transform: uppercase; letter-spa
   transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), width 0.5s cubic-bezier(0.23, 1, 0.32, 1), height 0.5s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .has-pill > .city-tab[aria-selected='true'],
-.has-pill > .chip[aria-pressed='true'],
-.has-pill > .chip[aria-current='page'],
-.has-pill > .chip[aria-current='true'] { background: transparent !important; border-color: transparent !important; color: #050607 !important; transition: color 0.3s; }
+.has-pill:not(:where(.market-tools,#e-cities,#n-topics)) > .chip[aria-pressed='true'],
+.has-pill:not(:where(.market-tools,#e-cities,#n-topics)) > .chip[aria-current='page'],
+.has-pill:not(:where(.market-tools,#e-cities,#n-topics)) > .chip[aria-current='true'] { background: transparent !important; border-color: transparent !important; color: #050607 !important; transition: color 0.3s; }
 @media (prefers-reduced-motion: reduce) { .glide-pill { transition: none; } }
 
 /* ---------------------------------------------------------------------------
