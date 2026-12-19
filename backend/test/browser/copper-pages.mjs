@@ -41,6 +41,20 @@ export async function checkCopperPages(browser,base,data,log) {
     await canvas.waitFor({timeout:15000});
     log('Copper '+section+' panorama renders',await canvas.evaluate(c=>c.width>0 && c.height>0));
   }
+  await member.goto(base+'#markets');
+  const markets = member.locator('#copper-markets');
+  await markets.locator('.mk-col').first().waitFor();
+  log('Markets compares every published metro', await markets.locator('.mk-col').count()===totals.byCity.length);
+  await markets.locator('[data-chart="n"]').click();
+  const bar=markets.locator('.mk-col').nth(1);
+  const picked=await bar.getAttribute('data-col');
+  await bar.click();
+  await markets.locator('canvas[data-market="'+picked+'"]').waitFor();
+  log('Market spotlight changes skyline and filings',await markets.locator('.mk-amount').innerText()===totals.byCity.find(d=>d.city===picked).n.toLocaleString('en-US'));
+  await markets.locator('.mk-link').click();
+  await member.locator('.city-head canvas[data-market="'+picked+'"]').waitFor();
+  log('City details carry the selected skyline',await member.locator('.city-picker select').inputValue()===picked);
+  log('No legacy animated contours',await member.locator('canvas.page-topo,canvas.topo').count()===0);
   await member.close();
   log('No Copper page errors',!errors.length,errors.join(' | '));
 }

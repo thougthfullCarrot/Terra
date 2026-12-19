@@ -214,10 +214,6 @@ function riseOnce(node) {
   }).observe(node, { attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true, subtree: true });
 }
 
-const gate = document.getElementById('gate');
-if (gate) field(gate, [0.74, 0.46]);
-const home = document.querySelector('#home-view .home-head');
-if (home) field(home, [0.82, 0.4]);
 const features = document.querySelector('.core-features');
 if (features) featureTabs(features);
 for (const id of ['home-jobs-count', 'home-news-count', 'home-events-count']) {

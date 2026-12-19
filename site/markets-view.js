@@ -44,7 +44,7 @@ import { stateBox } from './labels.js';
 import { countText, placeOf, project, texasMap } from './live.js';
 import { devOverview } from './devoverview.js';
 import { marketStage } from './markets-stage.js';
-import { field } from './contour.js';
+import { spotlight, citySky } from './copper/markets.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -79,6 +79,7 @@ export function setMarketLoader(next, devFileLoader = null) {
   loading = null;
   devFiles.clear();
   disposeMap();
+  $('copper-markets').replaceChildren();
   $('m-body').replaceChildren();
   $('m-chart').replaceChildren();
   $('m-rates').replaceChildren();
@@ -257,7 +258,10 @@ function render() {
 
   $('m-filters').hidden = false;
   disposeMap();
-  dropField();
+  const hero = $('copper-markets');
+  hero.replaceChildren();
+  if (!tool && !state.city) spotlight(hero, snapshot.markets.map(m => m.city));
+  if (tool && tool !== 'map') citySky(hero, state.city, $('m-tool-' + tool).textContent);
   if (tool === 'map') {
     $('m-blurb').textContent = '';
     $('m-rates').replaceChildren();
@@ -285,7 +289,7 @@ function render() {
   $('m-chart').replaceChildren();
   // All markets: one metro on stage at a time and all of them on one figure (markets-stage.js), the full table folded under it.
   const allMarkets = () => [
-    marketStage({ snapshot, group, metricFor, cityHref: (city) => writeMarketHash({ ...state, city, tool: '' }) }),
+    ...(group === snapshot.groups[0] ? [] : [marketStage({ snapshot, group, metricFor, cityHref: (city) => writeMarketHash({ ...state, city, tool: '' }) })]),
     reliefTable(group)
   ];
   $('m-body').replaceChildren(...(state.city ? [cityView(state.city, group)] : [...allMarkets(), ...(group.key === 'development' ? [devTeaser()] : [])]));
@@ -313,17 +317,9 @@ function toolView(tool) {
 /** The city the all-markets panel shows; a table row's click picks it. */
 let sideCity = null;
 
-/** The contour field behind the relief map, and its teardown. */
-let reliefField = null;
-
-function dropField() {
-  if (reliefField) reliefField();
-  reliefField = null;
-}
-
 /**
  * All markets as terrain: every city a peak on the Texas outline, sized by the
- * figure picked above it, over the same contour field as the landing page. The
+ * figure picked above it, on the Texas map. The
  * ranked list beside it carries the numbers for that one figure; every figure
  * for every market stays in the table underneath.
  */
@@ -382,10 +378,7 @@ function reliefSheet(group, metric) {
   const map = reliefMap(metric);
   if (map) {
     body.append(map);
-    // The same contour field as the landing page, behind the state outline.
-    // The view is rebuilt on every pick, so the last one has to be released.
-    dropField();
-    reliefField = field(body, [0.62, 0.42]);
+
   } else {
     body.append(stateBox('empty', 'No market on this topic has a figure to map yet.'));
   }
@@ -823,6 +816,7 @@ function cityHead(market) {
   picker.append(el('span', 'eyebrow', 'City'), select);
   top.append(name, picker);
   head.append(back, top);
+  citySky(head, market.city);
   const { have, total } = coverage(snapshot, market);
   const line = [`${have} of ${total} figures published for ${market.city}`];
   const built = formatDate(snapshot.generatedAt);

@@ -2,7 +2,7 @@ import {marketArt,drawBldgs} from './art.js';
 import { marketData } from '../copper.js';
 import { dateParts,zoneOf } from '../events.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
-const D={esc},i=key=>({down:'⌄',upRight:'↗',arrow:'→',right:'›',check:'✓',map:'◫'}[key]||'');
+const D={esc},i=key=>({down:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',upRight:'↗',arrow:'→',right:'›',check:'✓',map:'◫'}[key]||'');
 export function dashboard(host,city,files,projects,headlines,events,select){
  const shadow=host.shadowRoot||host.attachShadow({mode:'open'});
  const css=document.createElement('link');css.rel='stylesheet';css.href='./copper/home.css';
@@ -12,7 +12,9 @@ export function dashboard(host,city,files,projects,headlines,events,select){
  const metros=files.filed.byCity.map(row=>row.city)
  const data=marketData({asOf:files.filed.asOf,projects},city)
  data.rows.sort((a,b)=>b.amount-a.amount)
- const highlights=[...new Map(data.rows.map(r=>[r.n,r])).values()].slice(0,3)
+ const unique=new Map()
+ for(const row of data.rows)if(!unique.has(row.n))unique.set(row.n,row)
+ const highlights=[...unique.values()].slice(0,3)
  const labels=highlights.map(r=>esc(r.n.length>25?r.n.slice(0,24)+"…":r.n))
  const mapLink='#markets&view=copper&tool=map&city='+encodeURIComponent(city)
  const link=r=>mapLink+'&filing='+encodeURIComponent(r.id)
@@ -52,7 +54,8 @@ export function dashboard(host,city,files,projects,headlines,events,select){
 
   $('#feedH').innerHTML=list.map((r,j)=>`<a class="projectH" href="${link(r)}"><canvas width="176" height="124" aria-hidden="true"></canvas><div><strong>${D.esc(display(r.n))}</strong><small>${D.esc(r.m.split(' · ')[0])} · ${D.esc(r.k==='Other / unclassified'?r.s:r.k)}</small></div><b>${r.c}</b>${i('right',16)}</a>`).join('')||'<p class="emptyH">No filings for this period.</p>'
   root.querySelectorAll('.projectH canvas').forEach((c,j)=>{const idx=highlights.indexOf(list[j]),g=window.houGL
-    const type=idx>=0?Number(root.querySelector('.artH').dataset.types.split(',')[idx]):-1
+    const type=idx>=0?Number(root.querySelector('.artH').dataset.types.split(',')[idx]):
+      /housing|residential|apartment/i.test(list[j].k)?3:/office/i.test(list[j].k)?5:/industrial/i.test(list[j].k)?2:7
     if(g&&type>=0)g.ready.then(()=>{if(c.isConnected)drawBldgs(c,[{x:88,y:72,t:type,size:158}],176,124,.48,.54)})
     else c.hidden=true})
  }

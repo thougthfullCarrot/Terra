@@ -42,6 +42,7 @@
     <script type="module" src="contour.js"></script>
     <script type="module" src="landing-fx.js"></script>
     <script type="module" src="pages-fx.js"></script>
+    <link rel="stylesheet" href="copper/markets.css">
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -659,7 +660,7 @@
 
       <!-- Market data by city: markets-view.js draws it from market.json or the members-only snapshot. -->
       <section id="markets-view" hidden aria-labelledby="markets-title">
-        <h1 id="markets-title" class="page-title section-head">Market data</h1>
+        <h1 id="markets-title" class="page-title section-head">Markets</h1>
         <form class="controls" id="market-controls" onsubmit="return false">
           <nav class="market-tools" aria-label="Market data views">
             <a href="#markets" id="m-tool-data" class="chip">City data</a>
@@ -692,6 +693,7 @@
           </div>
         </form>
         <div class="summary"><p id="m-blurb" class="market-blurb"></p></div>
+        <div id="copper-markets" class="mk-host"></div>
         <div id="m-rates"></div>
         <div id="m-chart"></div>
         <div id="m-body"></div>
@@ -726,8 +728,9 @@
           </div>
         </form>
         <!-- Stories per city (a dot filters to its city) and per day for 30 days (drag across days to narrow the list). news-view.js. -->
+        <details class="news-explore"><summary>Explore by location and date</summary>
         <div class="news-map" id="n-map" hidden></div>
-        <div class="news-hist" id="n-hist" hidden></div>
+        <div class="news-hist" id="n-hist" hidden></div></details>
         </div>
         <div class="news-main">
         <div class="summary" id="n-summary"><p id="n-count" aria-live="polite"></p>
