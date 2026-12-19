@@ -1,0 +1,46 @@
+import {filedTotals} from '../../../site/filed.js';
+
+// Exercise both account states offline. No auth credentials or emails leave the test.
+export async function checkCopperPages(browser,base,data,log) {
+  const totals = filedTotals(data.projects,data.asOf);
+  const errors=[];
+  async function open(member) {
+    const page=await browser.newPage({viewport:{width:1440,height:960}});
+    page.on('pageerror', error=>errors.push(error.message));
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r=>r.abort());
+    await page.route('**/filed.json', r=>r.fulfill({json:totals}));
+    if (!member) await page.route('**/config.js',r=>r.fulfill({contentType:'text/javascript',body:
+      "export const CONFIG={supabaseUrl:'https://fake.supabase.co',supabaseAnonKey:'anon',watchlists:false,developmentReports:false}"}));
+    await page.goto(base+'#news');
+    return page;
+  }
+  const visitor=await open(false);
+  const tour=visitor.frameLocator('.copper-intro-frame');
+  await tour.locator('#pSkip').click({timeout:15000});
+  await tour.locator('.login').click();
+  await visitor.locator('#signin-email').waitFor({timeout:5000});
+  log('Copper tour hands off to sign-in',await visitor.locator('#mode-signin').getAttribute('aria-pressed')==='true');
+  await visitor.close();
+  const member=await open(true);
+  await member.waitForFunction(()=>!document.querySelector('#feed').hidden);
+  await member.evaluate(async ()=>{
+    const home=await import('./home-view.js');
+    home.setHomeAccount({});
+    location.hash='#home';
+  });
+  await member.locator('#copper-home .artH.is-built').waitFor({timeout:30000});
+  log('Copper Home displays a city and live filing links',await member.locator('#copper-home .beacon').count()>0);
+  await member.locator('#switchH').click();
+  const second=member.locator('#chooseH a[href^="#home"]').nth(1);
+  const city=await second.innerText();
+  await second.click();
+  await member.locator('#copper-home h1').filter({hasText:city.replace('✓','').trim()}).waitFor();
+  for (const section of ['news','events']){
+    await member.goto(base+'#'+section);
+    const canvas=member.locator('#'+section+'-title canvas[data-market]');
+    await canvas.waitFor({timeout:15000});
+    log('Copper '+section+' panorama renders',await canvas.evaluate(c=>c.width>0 && c.height>0));
+  }
+  await member.close();
+  log('No Copper page errors',!errors.length,errors.join(' | '));
+}

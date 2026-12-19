@@ -784,6 +784,8 @@ for (const city of ['San Antonio', 'Houston'].filter((c) => byCity.has(c))) {
   await page.close();
 }
 
+const {checkCopperPages} = await import('./copper-pages.mjs');
+await checkCopperPages(browser,base,data,log);
 await browser.close();
 server.close();
 const failed = results.filter((r) => !r.ok).length;
