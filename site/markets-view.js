@@ -85,6 +85,22 @@ export function setMarketLoader(next, devFileLoader = null) {
   if (next && readMarketHash(location.hash, null).open) show();
 }
 
+/** Read the full metro once for Home and reuse it when opening the map. */
+export async function metroProjects(city) {
+  const market = await marketSnapshot();
+  const data = market?.developments;
+  if (!data) return [];
+  if (data.files?.[city] && !devFiles.has(city)) {
+    const file = await devLoader(data.files[city]);
+    if (snapshot !== market) return [];
+    if (Array.isArray(file?.projects)) {
+      data.projects = [...data.projects.filter(p => p.city !== city), ...file.projects];
+      devFiles.set(city, 'done');
+    }
+  }
+  return data.projects.filter(p => p.city === city);
+}
+
 /**
  * The market data file, loaded once. null when signed out or not built yet.
  */

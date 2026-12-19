@@ -25,7 +25,7 @@ import {
 } from './access.js';
 import { schoolFor } from './school.js';
 import { updatedLabel } from './feed.js';
-import { closePitch, openPitch, showPitchOnce } from './pitch.js';
+import { closePitch, openPitch } from './pitch.js';
 import { setHomeAccount } from './home-view.js';
 import { DEFAULT_FREQUENCY, digestRow } from './watch.js';
 import { drawWatchList, onWatchChange, setWatchStore, watchOn } from './watch-view.js';
@@ -80,7 +80,47 @@ export async function startAccounts(hooks) {
 // Views
 // ---------------------------------------------------------------------------
 
+let landing;
+function hideLanding() {
+  landing?.remove();
+  landing = null;
+  document.body.classList.remove('copper-intro');
+}
+
+// Only the same aggregate data used by the public Texas map enters this frame.
+async function showCopperLanding() {
+  hideLanding();
+  const frame = document.createElement('iframe');
+  landing = frame;
+  try {
+    const response = await fetch('filed.json', {cache:'no-cache'});
+    if (!response.ok) return;
+    const totals = await response.json();
+    if (landing !== frame || $('gate').hidden || !totals?.byCity?.length || !totals.categories?.length) return;
+    frame.publicTotals = totals;
+    frame.title = 'Explore TERRA';
+    frame.className = 'copper-intro-frame';
+    frame.openAccount = mode => {
+      hideLanding();
+      toForm(mode);
+    };
+    frame.onload = () => {
+      if (landing !== frame) return;
+      if (!frame.contentWindow?.landingReady) return hideLanding();
+      document.body.classList.add('copper-intro');
+      frame.style.visibility = 'visible';
+      frame.focus();
+    };
+    frame.style.visibility = 'hidden';
+    frame.src = './copper/landing.html';
+    document.body.append(frame);
+  } catch {
+    // Keep the original sign-in page usable if the public feed is offline.
+  }
+}
+
 function show(view) {
+  hideLanding();
   for (const id of ['gate', 'paywall', 'profile', 'feed']) $(id).hidden = id !== view;
   $('welcome').hidden = view !== 'gate';
   $('account-button').hidden = !user || view === 'profile';
@@ -99,7 +139,7 @@ function signedOut() {
   setHomeAccount(null);
   show('gate');
   showTeaser();
-  showPitchOnce();
+  showCopperLanding();
 }
 
 /**
@@ -320,6 +360,7 @@ function openHeroForm() {
 }
 
 function toForm(mode, why = '') {
+  hideLanding();
   setAuthMode(mode);
   openHeroForm();
   if (why) note('signin-status', why);

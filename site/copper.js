@@ -49,6 +49,7 @@ export function copperMap({data,cities,city,onCity}) {
   const frame = document.createElement('iframe');
   frame.title = city + ' development map';
   frame.market = marketData(data,city);
+  frame.market.filing = new URLSearchParams(location.hash.slice(1)).get('filing');
   frame.market.follow = row => row.cityPermit ? null : followButton(projectItem(city, row.id, row.n));
   frame.src = './copper/index.html';
   frame.onload = () => {

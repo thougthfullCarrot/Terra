@@ -12,7 +12,7 @@ import { categoryList, projectCategory } from './market.js';
 import { countLabel, daysSince, homeDate, homeFeed, metroChoices, newSince, nextVisit, perDay, pickMetro, rolesFor, shortMoney, sinceLabel, skylineBlocks, slotDay, timeAgo } from './home.js';
 import { trackerOn, trackedRows } from './tracker-view.js';
 import { groupByStage } from './tracker.js';
-import { marketSnapshot, showSection } from './markets-view.js';
+import { metroProjects, marketSnapshot, showSection } from './markets-view.js';
 import { homeSky } from './home-sky.js';
 
 const $ = (id) => document.getElementById(id);
@@ -120,7 +120,27 @@ function lookVisit() {
   return visit;
 }
 
+let revision=0, stopDashboard;
+async function copperHome(id) {
+  if (!files.filed?.byCity?.some(c=>c.city===metro)) return;
+  const [{dashboard},projects] = await Promise.all([import('./copper/dashboard.js'),metroProjects(metro)]);
+  if(id!==revision || !account || !homeOpen())return;
+  const host = $('copper-home');
+  const events=upcoming(metro);
+  const headlines=files.news?filterHeadlines(files.news,{city:metro}):[];
+  stopDashboard=dashboard(host,metro,files,projects,headlines,
+    [...events,...upcoming().filter(e=>!events.includes(e))], city=>{metro=city;draw()});
+  $('home-view').classList.add('with-copper');
+}
+
 function draw() {
+  const id=++revision;
+  stopDashboard?.();
+  stopDashboard=null;
+  if (!homeOpen() || !account) {
+    $('home-view').classList.remove('with-copper');
+    $('copper-home').shadowRoot?.replaceChildren();
+  }
   // markets-view.js shows and hides the section itself; this fills it in.
   if (!homeOpen() || !account) {
     sky?.stop();
@@ -132,11 +152,20 @@ function draw() {
   $('home-tracker-item').hidden = !trackerOn();
   $('home-today').textContent = homeDate();
   if (!files) {
-    loading ??= loadFiles().then((got) => {
+    const request = loading ??= loadFiles().then((got) => {
+      if (request !== loading || !account) return;
       files = got;
       metro ||= pickMetro(homeCity, got.filed?.byCity);
       counts();
       draw();
+    });
+    return;
+  }
+  if (files.filed?.byCity?.some(c=>c.city===metro)) {
+    copperHome(id).catch(() => {
+      if(id!==revision) return;
+      $('home-view').classList.remove('with-copper');
+      drawStats();drawSince();drawMarket();drawFeed();drawEvents();
     });
     return;
   }

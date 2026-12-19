@@ -825,4 +825,8 @@ $('reset').onclick=reset
 theme();mode();filter()
 
 ;addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent||!Number.isInteger(e.data?.site))return;const r=rows[e.data.site];if(r){if(ready)show(r);else map.once('load',()=>show(r))}})
+if(cfg.filing){
+ const target=rows.find(r=>r.id===cfg.filing)
+ if(target)map.once('load',()=>show(target))
+}
 window.copperStarted=true;
