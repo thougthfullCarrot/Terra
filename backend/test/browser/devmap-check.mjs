@@ -148,7 +148,7 @@ for (const vp of [
   });
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const city = biggest;
-  await page.goto(`${base}#markets&tool=map&city=${encodeURIComponent(city)}`);
+  await page.goto(`${base}#markets&tool=map&view=classic&city=${encodeURIComponent(city)}`);
   const t0 = Date.now();
   await page.waitForSelector('.dev-map.leaflet-container', { timeout: 30000 });
   await page.waitForFunction(() => document.querySelector('.dev-map')?.dataset.pins != null);
@@ -512,7 +512,7 @@ for (const vp of [
     const offPage = await ctx.newPage();
     offPage.on('pageerror', (e) => errors.push(e.message));
     await offPage.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-    await offPage.goto(`${base}#markets&tool=map&city=${encodeURIComponent(offCity)}`);
+    await offPage.goto(`${base}#markets&tool=map&view=classic&city=${encodeURIComponent(offCity)}`);
     await offPage.waitForFunction(() => document.querySelector('.dev-map')?.dataset.pins != null, null, { timeout: 30000 });
     await waitFull(offPage, offCity);
     const offItem = offPage.locator('.dev-item:not([hidden]):has(.dev-off)').first();
@@ -544,7 +544,7 @@ for (const vp of [
   // each query must list exactly what the generated data says it should.
   const sa = byCity.get('San Antonio') ?? [];
   if (sa.length) {
-    await page.goto(`${base}#markets&tool=map&city=San%20Antonio`);
+    await page.goto(`${base}#markets&tool=map&view=classic&city=San%20Antonio`);
     await page.waitForFunction(() => document.querySelector('.dev-map')?.dataset.pins != null);
     await waitFull(page, 'San Antonio');
     if (vp.mobile) {
@@ -677,6 +677,11 @@ for (const vp of [
   const teaserOk = await teaser.waitFor({ timeout: 15000 }).then(() => true, () => false);
   if (teaserOk) {
     await teaser.click();
+    const metro = page.frameLocator('.copper-workspace iframe').getByLabel('Choose a metro');
+    await metro.waitFor({state:'attached',timeout:30000});
+    if (vp.mobile) await page.frameLocator('.copper-workspace iframe').locator('#drawer').click();
+    log(v + ': market teaser opens Copper for the selected metro', (await metro.inputValue()) === biggest);
+    await metro.selectOption('tools');
     await page.waitForFunction(() => document.querySelector('.dev-map')?.dataset.pins != null, null, { timeout: 30000 });
   }
   log(`${v}: a city's market page opens its development map workspace`, teaserOk && /tool=map/.test(await page.evaluate(() => location.hash)) && (await page.locator('#dev-title').textContent()).includes(biggest));
@@ -699,7 +704,7 @@ for (const vp of [
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-  await page.goto(`${base}#markets&tool=map&city=${encodeURIComponent(biggest)}`);
+  await page.goto(`${base}#markets&tool=map&view=classic&city=${encodeURIComponent(biggest)}`);
   await page.waitForFunction(() => document.querySelector('.dev-map')?.dataset.pins != null, null, { timeout: 30000 });
   const gl = await page.evaluate(() => {
     const c = document.createElement('canvas');
@@ -758,7 +763,7 @@ for (const city of ['San Antonio', 'Houston'].filter((c) => byCity.has(c))) {
   let bytes = 0;
   cdp.on('Network.loadingFinished', (e) => (bytes += e.encodedDataLength));
   const t0 = Date.now();
-  await page.goto(`${base}#markets&tool=map&city=${encodeURIComponent(city)}`);
+  await page.goto(`${base}#markets&tool=map&view=classic&city=${encodeURIComponent(city)}`);
   await page.waitForFunction(() => document.querySelector('.dev-map')?.dataset.pins != null, null, { timeout: 180000 });
   const map = Date.now() - t0;
   const want = data.projects.filter((p) => p.city === city).length;
@@ -769,11 +774,11 @@ for (const city of ['San Antonio', 'Houston'].filter((c) => byCity.has(c))) {
   await ctx.close();
 }
 
-// Exercise the same entry point as the navigation bar. Only local assets are needed.
+// A saved link without a view must also enter Copper.
 {
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
-  await page.goto(`${base}#markets&tool=map&view=copper&city=${encodeURIComponent(biggest)}`);
+  await page.goto(`${base}#markets&tool=map&city=${encodeURIComponent(biggest)}`);
   const frame = page.frameLocator('.copper-workspace iframe');
   const count = byCity.get(biggest).length.toLocaleString('en-US');
   await frame.locator('.stats').filter({hasText: count + ' filings'}).waitFor({timeout: 30000});
@@ -781,6 +786,9 @@ for (const city of ['San Antonio', 'Houston'].filter((c) => byCity.has(c))) {
   log('Copper offers neighborhood shortcuts', await frame.locator('#districtPicks button').count() === 3);
   await frame.locator('#q').fill('unmatched-terra-query-981236');
   log('Copper text filter clears unmatched projects', (await frame.locator('#total').innerText()).startsWith('0 '));
+  await page.goto(base + '#markets&tool=map');
+  await frame.locator('#cityLabel').waitFor({timeout:30000});
+  log('The bare map route opens Copper', await frame.locator('#cityLabel').isVisible());
   await page.close();
 }
 
