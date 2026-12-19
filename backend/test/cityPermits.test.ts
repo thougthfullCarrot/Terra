@@ -180,7 +180,8 @@ describe('Austin, Fort Worth and Arlington permits', () => {
   it('runs each source for its market, skips sites TABS has, and survives a failing source', async () => {
     const lines: string[] = [];
     const permit = (over: Partial<CityPermit>): CityPermit => ({ ...sa(), ...over });
-    const tabs = [{ city: 'San Antonio', address: '500 E Houston St, San Antonio, TX 78205' } as Development];
+    // Joined by name, not by the address alone (matchPermitProject).
+    const tabs = [{ city: 'San Antonio', name: 'Nacogdoches Apartments', address: '500 E Houston St, San Antonio, TX 78205' } as Development];
     const projects = await fetchCityPermitProjects(['San Antonio', 'Houston'], NOW, tabs, {
       log: (l) => lines.push(l),
       sources: [
