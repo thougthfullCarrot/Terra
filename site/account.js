@@ -82,9 +82,59 @@ export async function startAccounts(hooks) {
 
 let landing;
 function hideLanding() {
+  closeCopperAuth();
   landing?.remove();
   landing = null;
   document.body.classList.remove('copper-intro');
+}
+
+/** The hash a landing link (#access-<path>) opens after sign-in. */
+export function landingTarget(path = '') {
+  const [page, query = ''] = path.split('?');
+  const city = new URLSearchParams(query).get('city');
+  const withCity = (base) => (city ? `${base}&city=${encodeURIComponent(city)}` : base);
+  if (page === 'map') return withCity('markets&tool=map&view=copper');
+  if (page === 'markets') return withCity('markets');
+  if (['news', 'events', 'home'].includes(page)) return page;
+  return '';
+}
+
+// The email-code form, lent to a dialog over the landing page and given back on close.
+let authBox = null;
+let afterSignIn = '';
+function openCopperAuth(mode, path) {
+  afterSignIn = landingTarget(path);
+  if (!authBox) {
+    const parts = ['.auth-modes', '#signin', '#verify', '#signin-status'].map((q) => document.querySelector(q));
+    const home = parts.map((el) => [el, el.parentNode, el.nextSibling]);
+    const box = document.createElement('div');
+    box.className = 'copper-auth';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Sign in to Terra');
+    box.innerHTML = '<div class="copper-auth-card"><button type="button" class="copper-auth-close" aria-label="Close">×</button>'
+      + '<p class="copper-auth-brand">TERRA</p><h2>Free with an account</h2>'
+      + '<p class="copper-auth-lede">Enter your email and we\'ll send a 6-digit code. No password.</p></div>';
+    box.firstChild.append(...parts);
+    box.addEventListener('click', (e) => { if (e.target === box) closeCopperAuth(); });
+    box.querySelector('.copper-auth-close').addEventListener('click', closeCopperAuth);
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCopperAuth(); });
+    box.home = home;
+    document.body.append(box);
+    authBox = box;
+    document.body.classList.add('copper-auth-open');
+  }
+  setAuthMode(mode);
+  ($('verify').hidden ? $('signin-email') : $('verify-code')).focus();
+}
+
+function closeCopperAuth() {
+  if (!authBox) return;
+  for (const [el, parent, next] of authBox.home) parent.insertBefore(el, next);
+  authBox.remove();
+  authBox = null;
+  document.body.classList.remove('copper-auth-open');
+  landing?.focus();
 }
 
 // Only the same aggregate data used by the public Texas map enters this frame.
@@ -100,10 +150,8 @@ async function showCopperLanding() {
     frame.publicTotals = totals;
     frame.title = 'Explore TERRA';
     frame.className = 'copper-intro-frame';
-    frame.openAccount = mode => {
-      hideLanding();
-      toForm(mode);
-    };
+    // Sign-in opens over the new landing page; the old gate stays out of sight.
+    frame.openAccount = (mode, path) => openCopperAuth(mode, path);
     frame.onload = () => {
       if (landing !== frame) return;
       if (!frame.contentWindow?.landingReady) return hideLanding();
@@ -172,7 +220,9 @@ async function signedIn(next) {
   if (OPEN.has(access)) {
     show('feed');
     // Straight from the email code: start on the welcome screen. A reload or a shared link keeps its own section.
-    if (justSignedIn && !location.hash) location.hash = 'home';
+    if (afterSignIn) location.hash = afterSignIn;
+    else if (justSignedIn && !location.hash) location.hash = 'home';
+    afterSignIn = '';
     justSignedIn = false;
     await loadFeed();
     setHomeAccount({ openProfile, openTour: () => openPitch() });

@@ -706,7 +706,8 @@ document.addEventListener('click',e=>{
  const link=e.target.closest('a')
  if(!link?.hash.startsWith('#access-'))return
  e.preventDefault()
- window.frameElement?.openAccount(link.hash==='#access-signin'?'signin':'create')
+ const path=link.hash.slice(8)
+ window.frameElement?.openAccount(path==='signin'?'signin':'create',path)
 })
 
 </script></body></html>
