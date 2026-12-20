@@ -32,7 +32,6 @@ import {
   valueStatus,
   writeMarketHash
 } from './market.js';
-import { developmentMap, disposeMap } from './devmap.js';
 import { glidePill } from './glide.js';
 import { followButton } from './watch-view.js';
 import { marketItem } from './watch.js';
@@ -42,7 +41,7 @@ import { readNewsHash } from './news.js';
 import { readEventsHash } from './events.js';
 import { stateBox } from './labels.js';
 import { countText, placeOf, project, texasMap } from './live.js';
-import { devOverview } from './devoverview.js';
+import { texasOverview } from './copper/texas.js';
 import { marketStage } from './markets-stage.js';
 import { spotlight, citySky } from './copper/markets.js';
 
@@ -78,7 +77,6 @@ export function setMarketLoader(next, devFileLoader = null) {
   snapshot = null;
   loading = null;
   devFiles.clear();
-  disposeMap();
   $('copper-markets').replaceChildren();
   $('m-body').replaceChildren();
   $('m-chart').replaceChildren();
@@ -158,8 +156,7 @@ function metricFor(key) {
 function update(change) {
   state = { ...state, ...change };
   // replaceState: changing a dropdown should not fill the back button's history.
-  const suffix = state.tool === 'map' && !copperSelected() ? '&view=classic' : '';
-  history.replaceState(null, '', location.pathname + location.search + writeMarketHash(state) + suffix);
+  history.replaceState(null, '', location.pathname + location.search + writeMarketHash(state));
   render();
 }
 
@@ -257,7 +254,6 @@ function render() {
   }
 
   $('m-filters').hidden = false;
-  disposeMap();
   const hero = $('copper-markets');
   hero.replaceChildren();
   if (!tool && !state.city) spotlight(hero, snapshot.markets.map(m => m.city));
@@ -268,7 +264,9 @@ function render() {
     $('m-chart').replaceChildren();
     $('m-sources').replaceChildren();
     // Keep the statewide view available at its original URL.
-    $('m-body').replaceChildren(((state.city || copperSelected()) ? devMap(state.city || 'Houston', true) : devStart()) || mapMissing());
+    const params = new URLSearchParams(location.hash.slice(1));
+    const statewide = !state.city && params.get('view') === 'overview';
+    $('m-body').replaceChildren(statewide ? devStart() : devMap(state.city || 'Houston') || mapMissing());
     return;
   }
   if (tool) {
@@ -1124,55 +1122,23 @@ function rates() {
  * a city's own page and on the all-markets development view. Nothing until a build has
  * read the state's project register.
  */
-/** The Development map's first screen (devoverview.js); a metro moves the hash to its map. */
 function devStart() {
-  const data = snapshot.developments;
-  if (!data?.projects?.length) return '';
-  const cities = snapshot.markets.map((m) => m.city).filter((c) => data.projects.some((p) => p.city === c));
-  // A new history entry, so Back returns to the overview.
-  return devOverview({ data, cities, onCity: (next) => (location.hash = writeMarketHash({ ...state, tool: 'map', city: next })) });
+  const cities = snapshot.markets.map(m => m.city);
+  return texasOverview(cities, city => writeMarketHash({ ...state, tool: 'map', city }) + '&view=copper');
 }
 
-function copperSelected() {
-  // Old bookmarks, the All Texas picker and News supply only a city.
-  const view = new URLSearchParams(location.hash.slice(1)).get('view');
-  return view !== 'classic' && (view !== 'overview' || Boolean(state.city));
-}
-
-function devMap(city, workspace = false) {
+function devMap(city) {
   const data = snapshot.developments;
   if (!data?.projects?.length) return '';
-  const cities = snapshot.markets.map((m) => m.city).filter((c) => data.projects.some((p) => p.city === c));
-  // In the workspace the city is in the URL, so the switcher moves the hash
-  // and a link or the back button opens the same metro.
-  if (workspace) {
-    const pick = cities.includes(city) ? city : cities.includes(mapCity) ? mapCity : cities[0];
-    mapCity = pick;
-    loadDevFile(data, pick);
-    if (copperSelected()) {
-      return copperMap({
-        data, cities, city: pick,
-        onCity: next => {
-          location.hash = writeMarketHash({ ...state, tool: 'map', city: next }) + '&view=copper';
-        }
-      });
-    }
-    return developmentMap({ data, cities, city: pick, bids: snapshot.bids, onCity: (next) => update({ city: next }), back: writeMarketHash({ ...state, tool: '', city: '' }) });
-  }
-  // On a city's page the switcher moves to that city's page, so changing
-  // areas never means backing out to All markets first.
-  if (city) loadDevFile(data, city);
-  if (city) return cities.includes(city) ? developmentMap({ data, cities, city, bids: snapshot.bids, onCity: (next) => update({ city: next }) }) : '';
-  if (!cities.includes(mapCity)) mapCity = cities[0];
+  const available = new Set(data.projects.map(p => p.city));
+  const cities = snapshot.markets.map(m => m.city).filter(name => available.has(name));
+  if (!cities.length) return '';
+  mapCity = cities.includes(city) ? city : cities.includes(mapCity) ? mapCity : cities[0];
   loadDevFile(data, mapCity);
-  return developmentMap({
-    data,
-    cities,
-    city: mapCity,
-    bids: snapshot.bids,
-    onCity: (next) => {
-      mapCity = next;
-      render();
+  return copperMap({
+    data, cities, city: mapCity,
+    onCity: next => {
+      location.hash = writeMarketHash({ ...state, tool: 'map', city: next }) + '&view=copper';
     }
   });
 }

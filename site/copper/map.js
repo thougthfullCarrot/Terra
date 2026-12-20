@@ -440,9 +440,73 @@ for(const l of style.layers){
  if(l.id==='building'){l.type='fill-extrusion';l.paint={'fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-opacity':.94,'fill-extrusion-base':['coalesce',['get','render_min_height'],0]}}
  if(l.type!=='raster')l.paint={...l.paint,...paintLayer(l)}
 }
-const map=new maplibregl.Map({container:'map',style,center:home,zoom:9.68,pitch,bearing:-12,minZoom:6,maxZoom:17,attributionControl:false})
+// Bound the base tile buffer on high-DPI monitors. Labels and architectural
+// models have independent renderers, so stay sharp at the display resolution.
+const tileRatio=()=>Math.min(devicePixelRatio,Math.max(1,Math.sqrt(1450000/Math.max(1,$('map').clientWidth*$('map').clientHeight))))
+const map=new maplibregl.Map({container:'map',style,pixelRatio:tileRatio(),center:home,zoom:9.68,pitch,bearing:-12,minZoom:6,maxZoom:17,attributionControl:false})
+addEventListener('resize',()=>{const ratio=tileRatio();if(ratio!==map.getPixelRatio())map.setPixelRatio(ratio)})
+map.on('movestart',()=>$('map').setAttribute('aria-busy','true'))
+map.on('idle',()=>$('map').setAttribute('aria-busy','false'))
 map.addControl(new maplibregl.AttributionControl({compact:true})).addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right')
 const geo=()=>({type:'FeatureCollection',features:filtered.filter(r=>r.ll).map(r=>({type:'Feature',geometry:{type:'Point',coordinates:r.ll},properties:{i:r.i,v:r.v,m:r.month}}))})
+// Overview filters only change the project overlay. Keep the vector tiles
+// untouched until heat mode or street-level areas need the GeoJSON source.
+const dots=document.createElement('canvas')
+dots.style.cssText='position:absolute;inset:0;pointer-events:none;width:100%;height:100%'
+$('map').append(dots)
+const ink=dots.getContext('2d')
+let visibleDots=[],pendingPoints=true
+const overviewDots=()=>ink&&!heat&&map.getZoom()<12
+function syncPoints(){
+ if(!ready)return
+ visibleDots=[]
+ dots.hidden=!overviewDots()
+ if(dots.hidden){
+  if(pendingPoints){
+   map.getSource('activity').setData(geo())
+   map.setFilter('recent',['==','m',cut<24?cut:-10])
+   pendingPoints=false
+  }
+  return
+ }
+ const w=dots.clientWidth,h=dots.clientHeight,dpr=Math.min(devicePixelRatio,1.5)
+ if(dots.width!==Math.round(w*dpr)||dots.height!==Math.round(h*dpr)){
+  dots.width=Math.round(w*dpr);dots.height=Math.round(h*dpr)
+ }
+ ink.setTransform(dpr,0,0,dpr,0,0)
+ ink.clearRect(0,0,w,h)
+ const paths=[new Path2D(),new Path2D(),new Path2D()]
+ for(const r of filtered){
+  if(!r.ll)continue
+  const {x,y}=map.project(r.ll)
+  if(x<-16||x>w+16||y<-16||y>h+16)continue
+  const radius=1.65+Math.min(3.85,Math.sqrt(r.v)*.17)
+  visibleDots.push({x,y,r,radius})
+  const recent=cut<24&&r.month===cut
+  const dot=paths[recent?2:1],sz=radius+(recent?1.2:0)
+  dot.moveTo(x+sz,y);dot.arc(x,y,sz,0,Math.PI*2)
+  paths[0].moveTo(x+radius*2.5,y);paths[0].arc(x,y,radius*2.5,0,Math.PI*2)
+ }
+ ink.fillStyle=day?'#db480d22':'#ff782029';ink.fill(paths[0])
+ ink.fillStyle=day?'#db480d':'#ff8036df';ink.fill(paths[1])
+ ink.lineWidth=.4;ink.strokeStyle=day?'#fff':'#ffcf99';ink.stroke(paths[1])
+ ink.fillStyle='#fff1bd';ink.fill(paths[2]);ink.lineWidth=1.4;ink.strokeStyle='#ff6219';ink.stroke(paths[2])
+}
+function pointAt(p){
+ if(heat)return null
+ if(!overviewDots()){
+  const feature=map.queryRenderedFeatures(p,{layers:['point','area']})[0]
+  return feature&&rows[feature.properties.i]
+ }
+ let nearest=null,best=Infinity
+ for(const a of visibleDots){
+  const dist=(a.x-p.x)**2+(a.y-p.y)**2
+  if(dist<best&&dist<Math.max(6,a.radius+2)**2){nearest=a.r;best=dist}
+ }
+ return nearest
+}
+map.on('move',syncPoints)
+map.on('resize',syncPoints)
 const size=['interpolate',['linear'],['get','v'],0,1.65,10,2.45,100,4,765,5.5]
 map.on('load',()=>{
  map.addSource('activity',{type:'geojson',data:geo()})
@@ -450,13 +514,13 @@ map.on('load',()=>{
  'heatmap-radius':['interpolate',['linear'],['zoom'],8,19,10,36,14,82,17,180],
  'heatmap-opacity':.86,'heatmap-intensity':.34,
  'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(65,51,140,0)',.07,'rgba(82,73,153,.5)',.24,'#b74681',.47,'#f33630',.72,'#ff8e23',1,'#ffe780']}})
- map.addLayer({id:'glow',type:'circle',source:'activity',paint:{'circle-color':'#ff6219','circle-radius':['*',size,3],'circle-opacity':.22,'circle-blur':1}})
- map.addLayer({id:'point',type:'circle',source:'activity',paint:{'circle-color':'#ff8036','circle-radius':size,'circle-stroke-color':'#ffcf99','circle-stroke-width':.4,'circle-opacity':['interpolate',['linear'],['zoom'],8,.68,12,1,14,.3]}})
+ map.addLayer({id:'glow',minzoom:ink?12:0,type:'circle',source:'activity',paint:{'circle-color':'#ff6219','circle-radius':['*',size,3],'circle-opacity':.22,'circle-blur':1}})
+ map.addLayer({id:'point',minzoom:ink?12:0,type:'circle',source:'activity',paint:{'circle-color':'#ff8036','circle-radius':size,'circle-stroke-color':'#ffcf99','circle-stroke-width':.4,'circle-opacity':['interpolate',['linear'],['zoom'],8,.68,12,1,14,.3]}})
  map.addLayer({id:'area',type:'circle',source:'activity',minzoom:12,paint:{'circle-radius':['interpolate',['exponential',2],['zoom'],12,12,17,384],'circle-color':'#ff8529','circle-opacity':.095,'circle-stroke-width':1,'circle-stroke-color':'#ff904875','circle-pitch-alignment':'map'}})
- map.addLayer({id:'recent',type:'circle',source:'activity',filter:['==','m',-10],paint:{'circle-color':'#fff1bd','circle-radius':['+',size,1.2],'circle-stroke-color':'#ff6219','circle-stroke-width':1.4}})
+ map.addLayer({id:'recent',minzoom:ink?12:0,type:'circle',source:'activity',filter:['==','m',-10],paint:{'circle-color':'#fff1bd','circle-radius':['+',size,1.2],'circle-stroke-color':'#ff6219','circle-stroke-width':1.4}})
  overview();ready=true;theme();layers()
- map.on('click',e=>{if(window.inspectArea?.(e))return;const hit=buildingAt(e.point);if(hit){show(hit);return}const f=map.queryRenderedFeatures(e.point,{layers:['point','area']})[0];if(f&&!heat)show(rows[f.properties.i]);else if(chosen)closeCard()})
- map.on('mousemove',e=>map.getCanvas().style.cursor=buildingAt(e.point)||!heat&&map.queryRenderedFeatures(e.point,{layers:['point']}).length?'pointer':'')
+ map.on('click',e=>{if(window.inspectArea?.(e))return;const hit=buildingAt(e.point);if(hit){show(hit);return}const f=pointAt(e.point);if(f)show(f);else if(chosen)closeCard()})
+ map.on('mousemove',e=>map.getCanvas().style.cursor=buildingAt(e.point)||pointAt(e.point)?'pointer':'')
 })
 function theme(){
  document.body.classList.toggle('day',day)
@@ -471,7 +535,7 @@ function theme(){
  map.setPaintProperty('point','circle-stroke-color',day?'#fff':'#ffcf99')
  map.setPaintProperty('glow','circle-opacity',day?.17:.36)
  map.setLight({anchor:'viewport',color:day?'#fff9ed':'#dbe5ff',intensity:day?.41:.48,position:[1.4,215,38]})
- cache.clear();labels();if(chosen)animateModel(chosen,true)
+ cache.clear();syncPoints();labels();if(chosen)animateModel(chosen,true)
 }
 function layers(){
  $('heat').setAttribute('aria-pressed',String(heat));$('heat').classList.toggle('on',heat)
@@ -481,7 +545,7 @@ function layers(){
   for(const id of ['point','area','glow','recent','heat'])map.setLayoutProperty(id,'visibility',heat===(id==='heat')?'visible':'none')
   map.setPaintProperty('heat','heatmap-weight',cost?['/', ['get','v'],100]:1)
   map.setPaintProperty('heat','heatmap-intensity',cost?1:.34)
-  map.setFilter('recent',['==','m',cut===24?-10:cut])
+  syncPoints()
  }
  labels()
 }
@@ -517,14 +581,53 @@ if(glLayer){
  spinTarget.onpointermove=e=>{if(grip){rotation=grip[0]+(e.clientX-grip[1])/105;labels()}}
  spinTarget.onlostpointercapture=()=>grip=null
  spinTarget.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();rotation+=e.key==='ArrowRight'?.24:-.24;labels()}}
- const enable=()=>{glUsable=glLayer.bank.size>0;labels()}
+ const enable=()=>{sprites=null;paintedScene=null;glUsable=glLayer.bank.size>0;labels()}
  glLayer.ready.then(enable)
  glLayer.canvas.addEventListener('webglcontextrestored',enable)
  glLayer.canvas.addEventListener('webglcontextlost',()=>{glUsable=false;labels()})
  $('density').onclick=()=>{denseModels=!denseModels;$('density').textContent=denseModels?'Fewer models':'More models';labels()}
  $('toggleModels').onclick=()=>{hideModels=!hideModels;$('toggleModels').textContent=hideModels?'Show models':'Hide models';labels()}
 }
+// At metro scale every building of a given type has the same camera angle.
+// Render the actual meshes once into an atlas. Filter changes can then reuse
+// those pixels. Moving, selecting and rotating still use the full 3D scene.
+const overviewCanvas=document.createElement('canvas')
+overviewCanvas.style.cssText='position:absolute;inset:0;pointer-events:none;width:100%;height:100%'
+overviewCanvas.hidden=true
+$('labels').before(overviewCanvas)
+let sprites=null,paintedScene=null
+function drawOverview(w,h,angle,bearing){
+ const ctx=overviewCanvas.getContext('2d')
+ if(!ctx)return false
+ const cell=240,cols=4,key=[angle,bearing,glLayer.bank.size].join()
+ if(sprites?.key!==key){
+  const types=[...glLayer.bank.keys()]
+  const batch=types.map((t,i)=>({t,x:(i%cols+.5)*cell,y:(Math.floor(i/cols)+.69)*cell,size:cell*.55}))
+  const width=cell*cols,height=cell*Math.ceil(types.length/cols)
+  const sheet=document.createElement('canvas'),copy=sheet.getContext('2d')
+  if(!copy||!height)return false
+  glLayer.paint(batch,width,height,angle,bearing)
+  sheet.width=glLayer.canvas.width
+  sheet.height=glLayer.canvas.height
+  copy.drawImage(glLayer.canvas,0,0)
+  sprites={key,sheet,batch:new Map(batch.map(a=>[a.t,a])),scale:sheet.width/width}
+  paintedScene=null
+ }
+ const ratio=Math.min(devicePixelRatio,1.6)
+ if(overviewCanvas.width!==Math.round(w*ratio)||overviewCanvas.height!==Math.round(h*ratio)){
+  overviewCanvas.width=Math.round(w*ratio);overviewCanvas.height=Math.round(h*ratio)
+ }
+ ctx.setTransform(ratio,0,0,ratio,0,0)
+ ctx.clearRect(0,0,w,h)
+ for(const a of instances){
+  const b=sprites.batch.get(a.t),s=sprites.scale,d=a.size/.55
+  if(!b)continue
+  ctx.drawImage(sprites.sheet,(b.x-.5*cell)*s,(b.y-.69*cell)*s,cell*s,cell*s,a.x-.5*d,a.y-.69*d,d,d)
+ }
+ return true
+}
 function paintMetros(){
+ overviewCanvas.hidden=true
  if(!glLayer)return false
  const enabled=glUsable&&!flat&&!heat
  $('archTools').hidden=!enabled
@@ -558,7 +661,21 @@ function paintMetros(){
    if(instances.length>=(dense?108:Math.max(6,Math.min(18,Math.round(w*h/68000)))))break
   }
  }
- glLayer.paint(instances,w,h,Math.max(.38,Math.min(1.3,(90-map.getPitch())*Math.PI/180-.13)),(-map.getBearing()+13)*Math.PI/180)
+ // Filtering thousands of filings often leaves the same few models in view.
+ // Keep their canvas until the placement, selection or camera changes.
+ const angle=Math.max(.38,Math.min(1.3,(90-map.getPitch())*Math.PI/180-.13))
+ const bearing=(-map.getBearing()+13)*Math.PI/180
+ const cached=!chosen&&!map.isMoving()&&zoom<12&&instances.length&&drawOverview(w,h,angle,bearing)
+ if(cached){
+  glLayer.canvas.hidden=true
+  overviewCanvas.hidden=false
+ }else{
+  const signature=[w,h,angle,bearing,day,chosen?.i,glLayer.level?.value,...instances.flatMap(a=>[a.r.i,a.x,a.y,a.size,a.turn])].join('|')
+  if(signature!==paintedScene){
+   glLayer.paint(instances,w,h,angle,bearing)
+   paintedScene=signature
+  }
+ }
  if(!instances.length)return false
  for(const t of tags.values())t.remove()
  tags.clear()
@@ -770,6 +887,8 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft')tour(stopNumber+stops.length-1)
 })
 function filter(){
+ // A filter closes the selection. Do not keep flying to a discarded result.
+ if(chosen && map.isMoving())map.stop()
  pause()
  const q=$('q').value.trim().toLowerCase()
  base=rows.filter(r=>(!only||r.ll)&&(!$('sector').value||r.k===$('sector').value)&&r.v>=+$('limit').value&&r.text.includes(q))
@@ -791,10 +910,8 @@ function render(){
  const extra=base.filter(r=>r.month<0).length
  $('status').textContent=cut===24?month(0)+' – '+month(23)+(extra?' · '+extra+' outside chart or undated':''):'Through '+month(cut)+' · '+count(total)+' filed'
  $('bars').querySelectorAll('button').forEach((b,i)=>{b.className=i===cut?'current':i>cut?'later':'';b.setAttribute('aria-pressed',String(i===cut))})
- if(ready){
-   map.getSource('activity').setData(geo())
-   map.setFilter('recent',['==','m',cut<24?cut:-10])
- }
+ pendingPoints=true
+ syncPoints()
  closeCard()
 }
 function icon(){

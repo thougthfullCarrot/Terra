@@ -55,6 +55,10 @@ export function retiredRoute(hash) {
     return { hash: MAP, note: "Terra is now all about the Development Map. Jobs and the tracker have been retired." };
   }
   if (params.has('markets')) {
+    if (params.get('tool') === 'map' && params.get('view') === 'classic') {
+      params.set('view', 'copper');
+      return { hash: '#' + params.toString().replace(/^markets=/, 'markets'), note: '' };
+    }
     const name = RETIRED_MARKET_TOOLS[params.get('tool')];
     if (name) return { hash: withCity('#markets'), note: `${name} has been retired. Here's the market's city data instead.` };
   }

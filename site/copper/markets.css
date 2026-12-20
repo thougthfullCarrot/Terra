@@ -61,10 +61,15 @@ body[data-section] #main:has(#home-view.with-copper){max-width:none;width:100%;p
 #markets-title:after{content:'.';color:#ff9356}
 #market-controls .market-tools,#news-controls .market-tools{display:flex;gap:clamp(10px,2vw,32px);border-bottom:1px solid #ffffff20;background:none;flex-wrap:wrap}
 #market-controls .market-tools .chip,#news-controls .market-tools .chip{
-  padding:11px 0;border:0;border-radius:0;border-bottom:2px solid transparent;background:none;
+  padding:11px 0;height:auto;border:0;border-radius:0;border-bottom:2px solid transparent;background:none;
   font:620 14px/1.35 Archivo,system-ui,sans-serif;text-transform:none;letter-spacing:0;color:#b6bac2;box-shadow:none
 }
-#market-controls .market-tools .chip[aria-current],#news-controls .market-tools .chip[aria-current]{color:white;border-bottom-color:#ff9356}
+#market-controls .market-tools .glide-pill {display:none}
+#markets-view #market-controls .market-tools a.chip[aria-current]{
+  transition:none!important;background:transparent!important;color:white!important;
+  border:0!important;border-bottom:2px solid #ff9356!important;box-shadow:none!important
+}
+#news-view #news-controls .market-tools .chip[aria-current]{color:white;background:transparent;border-bottom-color:#ff9356}
 #copper-markets:empty{display:none}
 .mk-host{--line:#ffffff21;--ink:#fff;--ease:ease-out;--orange:#ff9356;color:#fafbfe;margin:18px 0 22px}
 .mk-host button{border:0;background:none;color:inherit;cursor:pointer;padding:0;min-width:0;min-height:0}
@@ -98,6 +103,7 @@ body[data-section] #main:has(#home-view.with-copper){max-width:none;width:100%;p
 #markets-view .mk-city .city-head-top{align-items:flex-start}
 #markets-view .mk-city .city-picker select{background:#12151bee;color:white}
 body[data-section] :is(#e-cities,#n-topics) .chip{border-radius:22px;padding:0 13px;font:580 13px Archivo,system-ui,sans-serif;min-height:34px}
+body[data-section] #e-cities .glide-pill{border-radius:22px;background:#ff904710}
 body[data-section] :is(#e-cities,#n-topics) .chip:is([aria-pressed=true],[aria-current],.active){background:#ff904719;color:#ffab78;border-color:#ff904782}
 body[data-section] :is(.event-card,.news-item).card{background:#131519;border-radius:14px;border:1px solid #ffffff22}
 #news-view .news-title a,#events-view .event-title{font-weight:660;letter-spacing:-.025em}
@@ -170,3 +176,60 @@ body[data-section] :is(.event-card,.news-item).card{background:#131519;border-ra
 #news-view #news-controls .glide-pill{background:#ff904726;border-radius:999px;box-shadow:inset 0 0 0 1px #ff904782}
 #news-view #news-controls .has-pill>.chip:is([aria-current],[aria-pressed=true]){color:#ffab78!important;background:transparent!important;border-color:transparent!important}
 #news-view #news-controls .has-pill>.chip:is([aria-current],[aria-pressed=true]) .chip-count{color:#ffab78}
+
+/* All Texas shares the public atlas and the Markets cost figures. */
+#markets-view .tx-overview{
+  display:grid;grid-template-columns:clamp(326px,32vw,490px) 1fr;
+  grid-template-rows:auto minmax(0,1fr);gap:20px 3vw;
+  padding:clamp(18px,3vw,60px);overflow:auto;color:#f6f6f7;
+  background:radial-gradient(ellipse at 72% 48%,#30221c88,transparent 50%),#0c0e11;
+  font:520 15px/1.4 Archivo,system-ui,sans-serif
+}
+.tx-panel{align-self:end}
+.tx-tag{color:#ff995e;font:650 11px monospace;text-transform:uppercase;letter-spacing:.13em}
+#markets-view .tx-panel h1{margin:12px 0;font:750 clamp(54px,5vw,86px)/1 Archivo,system-ui,sans-serif;letter-spacing:-.055em;text-transform:none;color:white}
+.tx-panel h1 span,.tx-row b{color:#ff965a}
+.tx-note{margin:0;color:#b8bcc4;line-height:1.55;max-width:400px}
+.tx-list{overflow:auto;display:block}
+#markets-view .tx-row{
+  display:grid;grid-template-columns:1fr auto 74px 15px;align-items:center;gap:10px;
+  padding:0 8px;min-height:clamp(42px,5.5vh,66px);border-top:1px solid #ffffff18;
+  font-variant-numeric:tabular-nums;text-decoration:none;color:#f6f6f7
+}
+.tx-row strong{font-weight:610}
+.tx-row small,.tx-row span{color:#a7abb3}
+.tx-row b{text-align:right;font-weight:570}
+.tx-stage{grid-column:2;grid-row:1/3;display:grid;place-items:center;container-type:inline-size;align-self:stretch}
+.tx-art{position:relative;width:min(100%,104vh);aspect-ratio:800/620}
+.tx-art canvas{width:100%;height:100%;display:block}
+#markets-view .tx-pin{
+  position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:7px 10px;
+  background:#16191ef5;border:1px solid #ffffff35;border-radius:8px;color:white;
+  font:620 clamp(11px,1.5cqw,16px)/1.2 Archivo,system-ui,sans-serif;text-decoration:none;
+  box-shadow:0 5px 14px #0006
+}
+.tx-pin b{display:none}
+#markets-view .tx-overview a:is(:hover,:focus-visible,.lit){background:#37241b;border-color:#ff9553;color:#ffb887}
+@container(max-width:650px){.tx-pin span{display:none}.tx-pin b{display:inline}#markets-view .tx-pin{padding:5px 6px}}
+@media(max-width:820px),(max-height:530px){
+  #markets-view .tx-overview{display:flex;flex-direction:column;gap:12px;padding:20px 16px 32px}
+  .tx-overview>*{flex:none;width:100%}
+  .tx-stage{display:flex;justify-content:center}
+  .tx-art{max-width:620px}
+  #markets-view .tx-row{padding:0 3px;font-size:14px;gap:5px;grid-template-columns:1fr auto 64px 14px;min-height:48px}
+  .tx-list{overflow:visible}
+}
+
+.tx-retry{padding:10vh 6vw;color:white;text-align:center}
+.tx-retry button,.tx-retry a{display:inline-block;margin:12px 6px;padding:12px 18px;border-radius:10px;border:1px solid #ff965a;background:#ff965a;color:#101317;font:630 15px Archivo,sans-serif;cursor:pointer}
+.tx-retry a{background:transparent;color:#ff965a;text-decoration:none}
+
+/* Lightweight Copper welcome stays usable during an atlas outage. */
+.copper-welcome{margin:8vh auto;max-width:970px;padding:clamp(24px,5vw,74px);background:radial-gradient(ellipse at top right,#3c271c,#111317 62%);border:1px solid #ffffff1c;border-radius:20px}
+#gate .copper-welcome h1{font:750 clamp(42px,6vw,88px)/1 Archivo,system-ui,sans-serif;letter-spacing:-.06em;text-transform:none;color:white;margin:20px 0}
+.copper-welcome h1 span{color:#ff9456}
+.copper-welcome p:not(.tx-tag){color:#bec2cc;font-size:17px;line-height:1.6}
+.copper-welcome button{padding:14px 20px;border-radius:10px;margin:14px 12px 0 0;color:#121417;background:#ff9456;cursor:pointer;font:650 15px Archivo,system-ui,sans-serif;border:1px solid transparent}
+.copper-welcome button+button{background:#17191c;color:white;border-color:#ffffff40}
+.copper-auth-card{min-width:0;max-height:92dvh;overflow:auto}
+@media(max-width:540px){.copper-auth .signin:not([hidden]){display:grid;gap:10px;border:0;background:none}.copper-auth .signin input{width:100%}.copper-auth .signin .primary{width:100%}}

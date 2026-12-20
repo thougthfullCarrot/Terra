@@ -1,3 +1,4 @@
+import {copper,openList} from './copper-filters.mjs';
 // The development audit's preview site, checked in a real browser.
 //
 //   node test/browser/audit-preview-check.mjs [site dir] [screenshot dir]
@@ -71,34 +72,28 @@ async function open(ctx, city) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const t0 = Date.now();
-  await page.goto(`${base}#markets&tool=map&view=classic&city=${encodeURIComponent(city)}`);
-  await page.waitForSelector('.dev-map.leaflet-container', { timeout: 60000 });
-  await page.waitForFunction(() => document.querySelector('.dev-map')?.dataset.pins != null, null, { timeout: 60000 });
+  await page.goto(`${base}#markets&tool=map&view=copper&city=${encodeURIComponent(city)}`);
+  await copper(page).locator('#list button').first().waitFor({state:'attached',timeout:60000});
   return { page, errors, ms: Date.now() - t0 };
 }
 
 async function search(page, query) {
   const t0 = Date.now();
-  await page.locator('.dev-search input').fill(query);
-  await page.waitForFunction((q) => document.querySelector('.dev-search input')?.value === q, query);
+  const frame=copper(page);
+  await openList(frame);
+  await frame.locator('#q').fill(query);
   await page.waitForTimeout(250);
-  return Date.now() - t0;
+  return Date.now()-t0;
 }
 
-const visibleNames = (page) => page.$$eval('.dev-list .dev-item:not([hidden]) .dev-name', (ns) => ns.map((n) => n.textContent));
-
-/** Click a list result; returns the project panel's text and whether its pin is selected on the map. */
-async function pick(page, name) {
-  const item = page.locator('.dev-list .dev-item:not([hidden])').filter({ has: page.locator('.dev-name', { hasText: name }) }).first();
-  await item.locator('.dev-pick').click();
-  const opened = await page
-    .waitForFunction((n) => document.querySelector('.devx-panel:not([hidden]) .dev-pop-title')?.textContent === n, name, { timeout: 8000 })
-    .then(() => true, () => false);
-  if (!opened) return { text: '', popup: false };
-  await page.waitForTimeout(300);
-  // A selected pin carries the pulse ring; a project with no point opens the panel alone.
-  const pulse = await page.locator('.dev-map .devx-pulse').count();
-  return { text: await page.locator('.devx-panel').innerText(), popup: pulse > 0 };
+const visibleNames = page => copper(page).locator('#list strong').allTextContents();
+async function pick(page,name) {
+  const frame=copper(page);
+  const item=frame.locator('#list button').filter({hasText:name}).first();
+  const mapped=!(await item.locator('small').textContent()).match(/ZIP only|Unmapped/);
+  await item.click();
+  await frame.locator('#card h2').filter({hasText:name}).waitFor();
+  return {text:await frame.locator('#card').innerText(),mapped};
 }
 
 for (const vp of [
@@ -125,36 +120,34 @@ for (const vp of [
     }
     await search(page, id);
     const got = await pick(page, p.name);
-    log(`${v}: ${id} opens its pin with details`, got.popup && p.lat != null, got.popup ? 'pin selected on the map' : 'no pin selected');
+    log(v+' '+id+' location matches the record', got.mapped===(p.lat!=null && !p.approximate && p.location?.method!=='none'));
     log(`${v}: ${id} details show the address`, Boolean(p.address) && got.text.includes(p.address));
-    const label = p.approximate ? /ZIP code center/ : p.locatedFrom ? /site's location from a city permit/ : null;
+    const label = p.approximate ? /ZIP code/ : p.locatedFrom ? /site's location from a city permit/ : null;
     if (label) log(`${v}: ${id} details label where the pin came from`, label.test(got.text), got.text.split('\n').find((l) => /^(Site point|Approximate)/.test(l)) ?? '');
-    const pins = Number(await page.locator('.dev-map').getAttribute('data-pins'));
-    log(`${v}: ${id} pin is drawn when it is the only result`, pins === 1, `${pins} pins`);
+    const pins = parseInt(await copper(page).locator('#mapped').textContent(),10);
+    log(v+' '+id+' mapped count for one result', pins===Number(got.mapped));
     if (shots) await page.screenshot({ path: join(shots, `${v}-${id}.png`) });
-    await page.keyboard.press('Escape');
+    await copper(page).locator('#card .close').click();
   }
 
-  // A ZIP-center project: dashed pin and a panel that says approximate.
+  // ZIP-only filings remain searchable without a false site pin.
   const approx = (byCity.get('San Antonio') ?? []).find((p) => p.approximate);
   if (approx) {
     await search(page, approx.id);
     const got = await pick(page, approx.name);
-    log(`${v}: approximate pin (${approx.id}) says it is near the ZIP code center`, got.popup && /ZIP code center/.test(got.text));
-    const dashed = await page.$$eval('.dev-map path.leaflet-interactive', (ps) => ps.filter((x) => x.getAttribute('stroke-dasharray')).length);
-    log(`${v}: approximate pin is drawn dashed`, dashed >= 1, `${dashed} dashed`);
+    log(v+' ZIP-only filing has no pin and explains uncertainty', !got.mapped && /ZIP code/.test(got.text));
+    await copper(page).locator('#card .close').click();
   }
   // A project without coordinates: still found, marked, details in the list.
   const off = (byCity.get('San Antonio') ?? []).find((p) => p.lat == null) ?? projects.find((p) => p.lat == null);
   if (off) {
-    if (off.city !== 'San Antonio') await page.goto(`${base}#markets&tool=map&view=classic&city=${encodeURIComponent(off.city)}`), await page.waitForSelector('.dev-map.leaflet-container');
+    if (off.city !== 'San Antonio') await page.goto(`${base}#markets&tool=map&view=copper&city=${encodeURIComponent(off.city)}`), await copper(page).locator('#cityLabel').filter({hasText:off.city}).waitFor({state:'attached'});
     await search(page, off.id);
     const names = await visibleNames(page);
     log(`${v}: no-coordinate project ${off.id} (${off.city}) is searchable`, names.includes(off.name));
-    const marked = await page.locator('.dev-list .dev-item:not([hidden]) .dev-off').count();
-    log(`${v}: it is marked "Not on the map"`, marked >= 1);
+    log(v+' marked unmapped',await copper(page).locator('#list small').filter({hasText:'Unmapped'}).count()>0);
     const got = await pick(page, off.name);
-    log(`${v}: it opens its details in the panel, with no pin`, !got.popup && got.text.includes(off.name) && /Not on the map|Details pending/.test(got.text));
+    log(`${v}: it opens its details in the panel, with no pin`, !got.mapped && got.text.includes(off.name) && /Not on the map|Details pending|Location unavailable/.test(got.text));
   }
   log(`${v}: no page errors`, errors.length === 0, errors.slice(0, 3).join(' | '));
   await page.close();
@@ -190,10 +183,10 @@ async function slowPhone(city, useBaseline) {
   let bytes = 0;
   cdp.on('Network.loadingFinished', (e) => (bytes += e.encodedDataLength));
   const t0 = Date.now();
-  await page.goto(`${base}#markets&tool=map&view=classic&city=${encodeURIComponent(city)}`);
-  await page.waitForSelector('.dev-list .dev-item', { timeout: 180000 });
+  await page.goto(`${base}#markets&tool=map&view=copper&city=${encodeURIComponent(city)}`);
+  await copper(page).locator('#list button').first().waitFor({state:'attached',timeout:180000});
   const list = Date.now() - t0;
-  await page.waitForFunction(() => document.querySelector('.dev-map')?.dataset.pins != null, null, { timeout: 180000 });
+  await copper(page).locator('#map canvas').first().waitFor({state:'attached',timeout:180000});
   const map = Date.now() - t0;
   const typed = (await search(page, 'build')) - 250;
   await ctx.close();

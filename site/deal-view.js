@@ -6,7 +6,7 @@
 // It used to be a Property tab tool; old #property&tool=deal links land here
 // through retired.js.
 import { analyzeDeal } from './deal.js';
-import { CENTERS } from './devmap.js';
+import { CENTERS } from './map-data.js';
 import { DEAL_LOAN, DEAL_TYPE_LABELS, dealSteps, money, pastDeals, pickDeal } from './property.js';
 
 /** The markets the deal's selector offers. */
