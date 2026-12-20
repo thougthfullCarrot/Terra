@@ -30,6 +30,11 @@ export async function checkCopperPages(browser,base,data,log) {
   });
   await member.locator('#copper-home .artH.is-built').waitFor({timeout:30000});
   log('Copper Home displays a city and live filing links',await member.locator('#copper-home .beacon').count()>0);
+  log('Home switcher stays centered',await member.locator('#switchH').evaluate(b=>{
+    const arrow=b.querySelector('svg').getBoundingClientRect(),box=b.getBoundingClientRect();
+    return Math.abs(arrow.y+arrow.height/2-box.y-box.height/2)<2;
+  }));
+  log('Home has no horizontal scrollbar',await member.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await member.locator('#switchH').click();
   const second=member.locator('#chooseH a[href^="#home"]').nth(1);
   const city=await second.innerText();
@@ -43,8 +48,17 @@ export async function checkCopperPages(browser,base,data,log) {
   }
   await member.goto(base+'#markets');
   const markets = member.locator('#copper-markets');
+  await markets.locator('.mk-hero').waitFor();
+  const copperTab=await member.locator('#m-tool-data').evaluate(el=>{
+    const style=getComputedStyle(el);
+    return style.backgroundColor==='rgba(0, 0, 0, 0)' && style.borderBottomColor==='rgb(255, 147, 86)';
+  });
+  log('Selected Markets tab has a copper underline and no legacy white fill',copperTab);
   await markets.locator('.mk-col').first().waitFor();
   log('Markets compares every published metro', await markets.locator('.mk-col').count()===totals.byCity.length);
+  await member.setViewportSize({width:390,height:844});
+  log('Markets chart and table fit on a phone',await markets.evaluate(m=>[...m.querySelectorAll('.mk-bars,table')].every(el=>el.getBoundingClientRect().right<=innerWidth+1)));
+  await member.setViewportSize({width:1440,height:960});
   await markets.locator('[data-chart="n"]').click();
   const bar=markets.locator('.mk-col').nth(1);
   const picked=await bar.getAttribute('data-col');

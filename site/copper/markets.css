@@ -61,10 +61,11 @@ body[data-section] #main:has(#home-view.with-copper){max-width:none;width:100%;p
 #markets-title:after{content:'.';color:#ff9356}
 #market-controls .market-tools,#news-controls .market-tools{display:flex;gap:clamp(10px,2vw,32px);border-bottom:1px solid #ffffff20;background:none;flex-wrap:wrap}
 #market-controls .market-tools .chip,#news-controls .market-tools .chip{
-  padding:11px 0;border:0;border-radius:0;border-bottom:2px solid transparent;background:none;
+  padding:11px 0;height:auto;border:0;border-radius:0;border-bottom:2px solid transparent;background:none;
   font:620 14px/1.35 Archivo,system-ui,sans-serif;text-transform:none;letter-spacing:0;color:#b6bac2;box-shadow:none
 }
-#market-controls .market-tools .chip[aria-current],#news-controls .market-tools .chip[aria-current]{color:white;border-bottom-color:#ff9356}
+#news-controls .market-tools .glide-pill {display:none}
+#markets-view #market-controls .market-tools .chip[aria-current],#news-view #news-controls .market-tools .chip[aria-current]{color:white;background:transparent;border-bottom-color:#ff9356}
 #copper-markets:empty{display:none}
 .mk-host{--line:#ffffff21;--ink:#fff;--ease:ease-out;--orange:#ff9356;color:#fafbfe;margin:18px 0 22px}
 .mk-host button{border:0;background:none;color:inherit;cursor:pointer;padding:0;min-width:0;min-height:0}
@@ -98,6 +99,7 @@ body[data-section] #main:has(#home-view.with-copper){max-width:none;width:100%;p
 #markets-view .mk-city .city-head-top{align-items:flex-start}
 #markets-view .mk-city .city-picker select{background:#12151bee;color:white}
 body[data-section] :is(#e-cities,#n-topics) .chip{border-radius:22px;padding:0 13px;font:580 13px Archivo,system-ui,sans-serif;min-height:34px}
+body[data-section] :is(#e-cities,#n-topics) .glide-pill{border-radius:22px;background:#ff904710}
 body[data-section] :is(#e-cities,#n-topics) .chip:is([aria-pressed=true],[aria-current],.active){background:#ff904719;color:#ffab78;border-color:#ff904782}
 body[data-section] :is(.event-card,.news-item).card{background:#131519;border-radius:14px;border:1px solid #ffffff22}
 #news-view .news-title a,#events-view .event-title{font-weight:660;letter-spacing:-.025em}
