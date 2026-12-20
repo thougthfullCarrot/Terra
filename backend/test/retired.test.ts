@@ -4,6 +4,12 @@ import { readNewsHash, writeNewsHash } from '../../site/news.js';
 import { readMarketHash } from '../../site/market.js';
 
 describe('old links to retired tools', () => {
+  it('keeps the metro and filing in a Classic bookmark and redirects only once', () => {
+    const target = retiredRoute('#markets&tool=map&view=classic&city=San%20Antonio&filing=TABS123')?.hash;
+    expect(target).toBe('#markets&tool=map&view=copper&city=San+Antonio&filing=TABS123');
+    expect(retiredRoute(target!)).toBeNull();
+    expect(retiredRoute('#markets&tool=map&view=overview')).toBeNull();
+  });
   it('sends Deal of the week to News, keeping the market', () => {
     expect(retiredRoute('#property&tool=deal&city=San%20Antonio')?.hash).toBe('#news&view=deal&city=San%20Antonio');
     expect(retiredRoute('#property&tool=deal')?.hash).toBe('#news&view=deal');

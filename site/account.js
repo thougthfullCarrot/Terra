@@ -24,8 +24,6 @@ import {
   storagePath
 } from './access.js';
 import { schoolFor } from './school.js';
-import { updatedLabel } from './feed.js';
-import { closePitch, openPitch } from './pitch.js';
 import { setHomeAccount } from './home-view.js';
 import { DEFAULT_FREQUENCY, digestRow } from './watch.js';
 import { drawWatchList, onWatchChange, setWatchStore, watchOn } from './watch-view.js';
@@ -138,7 +136,7 @@ function closeCopperAuth() {
 }
 
 // Only the same aggregate data used by the public Texas map enters this frame.
-async function showCopperLanding() {
+async function showCopperLanding(replay = false) {
   hideLanding();
   const frame = document.createElement('iframe');
   landing = frame;
@@ -146,31 +144,37 @@ async function showCopperLanding() {
     const response = await fetch('filed.json', {cache:'no-cache'});
     if (!response.ok) return;
     const totals = await response.json();
-    if (landing !== frame || $('gate').hidden || !totals?.byCity?.length || !totals.categories?.length) return;
+    if (landing !== frame || (!replay && $('gate').hidden) || !totals?.byCity?.length || !totals.categories?.length) return;
     frame.publicTotals = totals;
     frame.title = 'Explore TERRA';
     frame.className = 'copper-intro-frame';
     // Sign-in opens over the new landing page; the old gate stays out of sight.
-    frame.openAccount = (mode, path) => openCopperAuth(mode, path);
+    frame.openAccount = (mode, path) => {
+      if (landing !== frame) return;
+      if (!replay) return openCopperAuth(mode, path);
+      hideLanding();
+      const target = landingTarget(path);
+      if (target) location.hash = target;
+    };
+    if (replay) frame.endTour = hideLanding;
     frame.onload = () => {
       if (landing !== frame) return;
       if (!frame.contentWindow?.landingReady) return hideLanding();
       document.body.classList.add('copper-intro');
       frame.style.visibility = 'visible';
-      frame.focus();
+      if (!authBox) frame.focus();
     };
     frame.style.visibility = 'hidden';
-    frame.src = './copper/landing.html';
+    frame.src = './copper/landing.html' + (replay || new URLSearchParams(location.search).has('tour') ? '?tour' : '');
     document.body.append(frame);
   } catch {
-    // Keep the original sign-in page usable if the public feed is offline.
+    // Keep the Copper account buttons usable if the public feed is offline.
   }
 }
 
 function show(view) {
   hideLanding();
   for (const id of ['gate', 'paywall', 'profile', 'feed']) $(id).hidden = id !== view;
-  $('welcome').hidden = view !== 'gate';
   $('account-button').hidden = !user || view === 'profile';
   $('signin-jump').hidden = view !== 'gate';
 }
@@ -186,34 +190,12 @@ function signedOut() {
   app.setAlerts?.(null);
   setHomeAccount(null);
   show('gate');
-  showTeaser();
   showCopperLanding();
-}
-
-/**
- * The live counts site.yml publishes in stats.json (no postings, only how
- * many), so a visitor sees there are real jobs behind the sign-in.
- */
-async function showTeaser() {
-  let stats;
-  try {
-    const response = await fetch('stats.json', { cache: 'no-cache' });
-    if (!response.ok) return;
-    stats = await response.json();
-  } catch {
-    return;
-  }
-  if (user || !stats?.roles) return;
-  const firms = stats.firms === 1 ? '1 firm' : `${stats.firms} firms`;
-  const names = (stats.topFirms ?? []).slice(0, 3);
-  const including = names.length ? `, including ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}` : '';
-  const updated = stats.generatedAt ? ` · ${updatedLabel(stats.generatedAt)}` : '';
-  $('teaser').textContent = `${stats.roles} open ${stats.roles === 1 ? 'role' : 'roles'} at ${firms} right now${including}${updated}`;
 }
 
 async function signedIn(next) {
   user = next;
-  closePitch();
+  hideLanding();
   access = await accessLevel();
   await loadProfile();
 
@@ -225,7 +207,7 @@ async function signedIn(next) {
     afterSignIn = '';
     justSignedIn = false;
     await loadFeed();
-    setHomeAccount({ openProfile, openTour: () => openPitch() });
+    setHomeAccount({ openProfile, openTour: () => showCopperLanding(true) });
     promptForProfile();
     return;
   }
@@ -404,29 +386,13 @@ function setAuthMode(mode) {
   $('signin-submit').textContent = mode === 'create' ? 'Create free account' : 'Email me a sign-in code';
 }
 
-/** Opens the hero's email form in place of its two buttons (it waits behind them until someone asks for it). */
-function openHeroForm() {
-  $('gate')?.classList.add('form-open');
-}
-
-function toForm(mode, why = '') {
-  hideLanding();
-  setAuthMode(mode);
-  openHeroForm();
-  if (why) note('signin-status', why);
-  $('gate').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  ($('verify').hidden ? $('signin-email') : $('verify-code')).focus({ preventScroll: true });
-}
-
 function bindSignIn() {
   $('mode-create').addEventListener('click', () => setAuthMode('create'));
   $('mode-signin').addEventListener('click', () => setAuthMode('signin'));
-  $('signin-jump').addEventListener('click', () => toForm('signin'));
-  $('welcome-start').addEventListener('click', () => toForm('create'));
-  $('welcome-signin').addEventListener('click', () => toForm('signin'));
-  // The hero's two buttons: the map is for members, so it starts an account too, and says so.
-  $('hero-map')?.addEventListener('click', () => toForm('create', 'The map is free with an account. Enter your email to make one, or switch to Sign in.'));
-  $('hero-create')?.addEventListener('click', () => toForm('create'));
+  for (const id of ['signin-jump','welcome-signin']) {
+    $(id).addEventListener('click', () => openCopperAuth('signin', 'signin'));
+  }
+  $('hero-create').addEventListener('click', () => openCopperAuth('create', 'home'));
   $('signin').addEventListener('submit', async (event) => {
     event.preventDefault();
     const email = $('signin-email').value.trim();

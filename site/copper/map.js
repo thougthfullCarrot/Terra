@@ -440,7 +440,13 @@ for(const l of style.layers){
  if(l.id==='building'){l.type='fill-extrusion';l.paint={'fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-opacity':.94,'fill-extrusion-base':['coalesce',['get','render_min_height'],0]}}
  if(l.type!=='raster')l.paint={...l.paint,...paintLayer(l)}
 }
-const map=new maplibregl.Map({container:'map',style,center:home,zoom:9.68,pitch,bearing:-12,minZoom:6,maxZoom:17,attributionControl:false})
+// Bound the base tile buffer on high-DPI monitors. Labels and architectural
+// models have independent renderers, so stay sharp at the display resolution.
+const tileRatio=()=>Math.min(devicePixelRatio,Math.max(1,Math.sqrt(1450000/Math.max(1,$('map').clientWidth*$('map').clientHeight))))
+const map=new maplibregl.Map({container:'map',style,pixelRatio:tileRatio(),center:home,zoom:9.68,pitch,bearing:-12,minZoom:6,maxZoom:17,attributionControl:false})
+addEventListener('resize',()=>{const ratio=tileRatio();if(ratio!==map.getPixelRatio())map.setPixelRatio(ratio)})
+map.on('movestart',()=>$('map').setAttribute('aria-busy','true'))
+map.on('idle',()=>$('map').setAttribute('aria-busy','false'))
 map.addControl(new maplibregl.AttributionControl({compact:true})).addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right')
 const geo=()=>({type:'FeatureCollection',features:filtered.filter(r=>r.ll).map(r=>({type:'Feature',geometry:{type:'Point',coordinates:r.ll},properties:{i:r.i,v:r.v,m:r.month}}))})
 const size=['interpolate',['linear'],['get','v'],0,1.65,10,2.45,100,4,765,5.5]
@@ -517,13 +523,14 @@ if(glLayer){
  spinTarget.onpointermove=e=>{if(grip){rotation=grip[0]+(e.clientX-grip[1])/105;labels()}}
  spinTarget.onlostpointercapture=()=>grip=null
  spinTarget.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();rotation+=e.key==='ArrowRight'?.24:-.24;labels()}}
- const enable=()=>{glUsable=glLayer.bank.size>0;labels()}
+ const enable=()=>{paintedScene=null;glUsable=glLayer.bank.size>0;labels()}
  glLayer.ready.then(enable)
  glLayer.canvas.addEventListener('webglcontextrestored',enable)
  glLayer.canvas.addEventListener('webglcontextlost',()=>{glUsable=false;labels()})
  $('density').onclick=()=>{denseModels=!denseModels;$('density').textContent=denseModels?'Fewer models':'More models';labels()}
  $('toggleModels').onclick=()=>{hideModels=!hideModels;$('toggleModels').textContent=hideModels?'Show models':'Hide models';labels()}
 }
+let paintedScene=null
 function paintMetros(){
  if(!glLayer)return false
  const enabled=glUsable&&!flat&&!heat
@@ -558,7 +565,13 @@ function paintMetros(){
    if(instances.length>=(dense?108:Math.max(6,Math.min(18,Math.round(w*h/68000)))))break
   }
  }
- glLayer.paint(instances,w,h,Math.max(.38,Math.min(1.3,(90-map.getPitch())*Math.PI/180-.13)),(-map.getBearing()+13)*Math.PI/180)
+ // Filtering thousands of filings often leaves the same few models in view.
+ // Keep their canvas until the placement, selection or camera changes.
+ const signature=[w,h,map.getPitch(),map.getBearing(),day,chosen?.i,...instances.flatMap(a=>[a.r.i,a.x,a.y,a.size,a.turn])].join('|')
+ if(signature!==paintedScene){
+  glLayer.paint(instances,w,h,Math.max(.38,Math.min(1.3,(90-map.getPitch())*Math.PI/180-.13)),(-map.getBearing()+13)*Math.PI/180)
+  paintedScene=signature
+ }
  if(!instances.length)return false
  for(const t of tags.values())t.remove()
  tags.clear()
@@ -770,6 +783,8 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft')tour(stopNumber+stops.length-1)
 })
 function filter(){
+ // A filter closes the selection. Do not keep flying to a discarded result.
+ if(chosen && map.isMoving())map.stop()
  pause()
  const q=$('q').value.trim().toLowerCase()
  base=rows.filter(r=>(!only||r.ll)&&(!$('sector').value||r.k===$('sector').value)&&r.v>=+$('limit').value&&r.text.includes(q))
@@ -793,7 +808,7 @@ function render(){
  $('bars').querySelectorAll('button').forEach((b,i)=>{b.className=i===cut?'current':i>cut?'later':'';b.setAttribute('aria-pressed',String(i===cut))})
  if(ready){
    map.getSource('activity').setData(geo())
-   map.setFilter('recent',['==','m',cut<24?cut:-10])
+   if(map.getFilter('recent')?.[2] !== (cut<24?cut:-10))map.setFilter('recent',['==','m',cut<24?cut:-10])
  }
  closeCard()
 }

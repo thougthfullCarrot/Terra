@@ -120,9 +120,9 @@ for (const city of ['San Antonio', 'Houston'].filter((c) => byCity.has(c))) {
   const map = Date.now() - t0;
   const want = data.projects.filter((p) => p.city === city).length;
   await full(page,want,180000);
-  const full = Date.now() - t0;
+  const fullTime = Date.now() - t0;
   const file = data.files?.[city];
-  console.log(`| ${city} | ${await gz('market.json')} MB | ${file ? `${await gz(file)} MB` : '-'} | ${(bytes / 1e6).toFixed(1)} MB | ${(map / 1000).toFixed(1)} s | ${(full / 1000).toFixed(1)} s |`);
+  console.log(`| ${city} | ${await gz('market.json')} MB | ${file ? `${await gz(file)} MB` : '-'} | ${(bytes / 1e6).toFixed(1)} MB | ${(map / 1000).toFixed(1)} s | ${(fullTime / 1000).toFixed(1)} s |`);
   await ctx.close();
 }
 

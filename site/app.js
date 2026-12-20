@@ -35,13 +35,10 @@ import { startNews } from './news-view.js';
 import { startEvents } from './events-view.js';
 import { jobFlags, TITLE_GUIDE } from './career.js';
 import { retiredRoute } from './retired.js';
-import { startPitch } from './pitch.js';
 import { homeSavedChanged, setHomeJobs, setHomeProfile, startHome } from './home-view.js';
 import { stateBox } from './labels.js';
-import { countText, placeOf, startGateMap, startLanding, startTabSlider, texasMap } from './live.js';
+import { countText, placeOf, startTabSlider, texasMap } from './live.js';
 import { deadlineRing, glide, markKept, segmented, snapCards, startHighlight, startSwipe } from './jobs-fx.js';
-import { startHeroSlab } from './hero-slab.js';
-import { startLandingWelcome } from './landing-welcome.js';
 
 const $ = (id) => document.getElementById(id);
 const FILTER_LABELS = { firm: 'All firms', sector: 'All sectors' };
@@ -1209,7 +1206,6 @@ handleUnsubscribe(CONFIG, location).then((result) => {
 });
 
 startEvents();
-startPitch();
 
 if (isConfigured(CONFIG)) {
   $('meta').textContent = '';
@@ -1232,8 +1228,3 @@ setInterval(() => {
   if (!document.hidden && snapshot && refetch) refetch().catch(() => {});
 }, RECHECK_MS);
 startTabSlider();
-startGateMap();
-startHeroSlab();
-
-startLandingWelcome();
-startLanding();

@@ -1,5 +1,8 @@
 // Run the same six filter changes in the PR check and benchmark.
 export async function filterTimes(frame) {
+  // Wait for camera travel and initial GPU setup before measuring six
+  // consecutive changes. Include all rendering between successive frames.
+  await frame.locator('#map[aria-busy="false"]').waitFor({state:'attached',timeout:30000});
   return frame.locator('#limit').evaluate(async select => {
     const samples = [];
     for (const value of ['1','0','100','0','10','0']) {
@@ -32,6 +35,9 @@ export async function checkMap({page,base,byCity,biggest,log,v,shots}) {
   await full(page,rows.length);
   const hash=new URL(page.url()).hash;
   log(v+' old bookmarks keep city and filing in Copper',hash.includes('view=copper') && hash.includes('filing=') && await frame.locator('#cityLabel').textContent()===biggest);
+  await frame.locator('#card').filter({hasText:rows[0].id}).waitFor({timeout:20000});
+  await frame.locator('#card .close').click();
+  await frame.locator('#metro').click();
   await openList(frame);
   const metro=frame.getByLabel('Choose a metro');
   log(v+' picker has only metros and All Texas',await metro.locator('option').count()===byCity.size+1 && !await metro.locator('option[value="tools"]').count());

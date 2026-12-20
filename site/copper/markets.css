@@ -219,3 +219,13 @@ body[data-section] :is(.event-card,.news-item).card{background:#131519;border-ra
 .tx-retry{padding:10vh 6vw;color:white;text-align:center}
 .tx-retry button,.tx-retry a{display:inline-block;margin:12px 6px;padding:12px 18px;border-radius:10px;border:1px solid #ff965a;background:#ff965a;color:#101317;font:630 15px Archivo,sans-serif;cursor:pointer}
 .tx-retry a{background:transparent;color:#ff965a;text-decoration:none}
+
+/* Lightweight Copper welcome stays usable during an atlas outage. */
+.copper-welcome{margin:8vh auto;max-width:970px;padding:clamp(24px,5vw,74px);background:radial-gradient(ellipse at top right,#3c271c,#111317 62%);border:1px solid #ffffff1c;border-radius:20px}
+#gate .copper-welcome h1{font:750 clamp(42px,6vw,88px)/1 Archivo,system-ui,sans-serif;letter-spacing:-.06em;text-transform:none;color:white;margin:20px 0}
+.copper-welcome h1 span{color:#ff9456}
+.copper-welcome p:not(.tx-tag){color:#bec2cc;font-size:17px;line-height:1.6}
+.copper-welcome button{padding:14px 20px;border-radius:10px;margin:14px 12px 0 0;color:#121417;background:#ff9456;cursor:pointer;font:650 15px Archivo,system-ui,sans-serif;border:1px solid transparent}
+.copper-welcome button+button{background:#17191c;color:white;border-color:#ffffff40}
+.copper-auth-card{min-width:0;max-height:92dvh;overflow:auto}
+@media(max-width:540px){.copper-auth .signin:not([hidden]){display:grid;gap:10px;border:0;background:none}.copper-auth .signin input{width:100%}.copper-auth .signin .primary{width:100%}}

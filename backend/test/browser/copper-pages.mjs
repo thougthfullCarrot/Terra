@@ -4,11 +4,11 @@ import {filedTotals} from '../../../site/filed.js';
 export async function checkCopperPages(browser,base,data,log) {
   const totals = filedTotals(data.projects,data.asOf);
   const errors=[];
-  async function open(member) {
+  async function open(member, offline=false) {
     const page=await browser.newPage({viewport:{width:1440,height:960}});
     page.on('pageerror', error=>errors.push(error.message));
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r=>r.abort());
-    await page.route('**/filed.json', r=>r.fulfill({json:totals}));
+    await page.route('**/filed.json', r=>offline?r.abort():r.fulfill({json:totals}));
     if (!member) await page.route('**/config.js',r=>r.fulfill({contentType:'text/javascript',body:
       "export const CONFIG={supabaseUrl:'https://fake.supabase.co',supabaseAnonKey:'anon',watchlists:false,developmentReports:false}"}));
     await page.goto(base+'#news');
@@ -24,6 +24,10 @@ export async function checkCopperPages(browser,base,data,log) {
   await tour.locator('a[href="#access-news"]').click();
   log('News keeps the Copper intro behind the account dialog', await visitor.locator('.copper-auth').isVisible() && await visitor.locator('.copper-intro-frame').isVisible());
   await visitor.close();
+  const fallback=await open(false,true);
+  await fallback.locator('#welcome-signin').click();
+  log('Offline public totals still allow Copper sign-in',await fallback.locator('.copper-auth #signin-email').isVisible() && await fallback.locator('#welcome,#pitch,.hz-hero').count()===0);
+  await fallback.close();
   const member=await open(true);
   await member.waitForFunction(()=>!document.querySelector('#feed').hidden);
   await member.evaluate(async ()=>{

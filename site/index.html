@@ -38,9 +38,7 @@
     />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
-    <script type="module" src="terrain.js"></script>
     <script type="module" src="contour.js"></script>
-    <script type="module" src="landing-fx.js"></script>
     <script type="module" src="pages-fx.js"></script>
     <link rel="stylesheet" href="copper/markets.css">
   </head>
@@ -48,17 +46,10 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="appbar">
       <div class="appbar-inner">
-        <a class="brand" href="./" aria-label="Terra home">
+        <a class="brand" href="#home" aria-label="Terra home">
           <span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Terra</span>
           <span class="brand-tag">Texas CRE</span>
         </a>
-        <!-- Signed out: jumps to the landing sections. -->
-        <nav class="landing-nav" aria-label="About Terra">
-          <a href="#how-title">How it works</a>
-          <a href="#features-title">Features</a>
-          <a href="#free-title">Free access</a>
-          <a href="#faq-title">Questions</a>
-        </nav>
         <!-- Signed in: the sections (markets-view.js marks the open one). -->
         <nav class="tabs" aria-label="Sections">
           <a href="#home" id="tab-home" class="tab" hidden>Home</a>
@@ -85,20 +76,16 @@
     </header>
 
     <main class="page" id="main" tabindex="-1">
-      <!-- Shown when accounts are configured and nobody is signed in: the landing hero with the sign-in form. -->
-      <section id="gate" class="hero hz-hero" hidden aria-labelledby="gate-title">
-        <!-- The Texas slab (hero-slab.js) draws itself here, behind the copy: filed cost by metro, from filed.json. -->
-        <div class="hero-copy">
-          <p class="eyebrow hz-eyebrow">Live development map · Texas</p>
-          <!-- Live counts from stats.json (live.js startLanding); stays hidden until they arrive. -->
-          <p class="live-pill" id="live-pill" hidden><span class="pulse" aria-hidden="true"></span><span><b id="live-roles">0</b> open roles at <b id="live-firms">0</b> firms<span id="live-updated"></span></span></p>
-          <h1 id="gate-title">Every Texas development, <em>on one live map.</em></h1>
-          <p class="lede">Terra places projects from public building records on a map of Texas, with each one's stage and who is building it where the record says. Follow a project from filing to finish, or a whole market, and read it next to the local market data. Free to use.</p>
-          <!-- The two ways in. Either one (or Sign in, or any Create a free account further down) opens the email form below in their place (account.js). -->
-          <div class="hero-ctas" id="hero-ctas">
-            <button type="button" class="primary hero-cta" id="hero-map">See the map <span class="arr" aria-hidden="true">→</span></button>
-            <button type="button" class="hero-cta ghost" id="hero-create">Create free account</button>
-          </div>
+      <!-- Always usable while the Copper scene and public totals load. -->
+      <section id="gate" hidden aria-label="Welcome to Terra">
+        <div class="copper-welcome">
+          <p class="tx-tag">Texas development map</p>
+          <h1>See what's being built in <span>Texas.</span></h1>
+          <p>Explore project filings, market data, news and events across 11 metros.</p>
+          <button type="button" id="hero-create">Create free account</button>
+          <button type="button" id="welcome-signin">Sign in</button>
+        </div>
+        <div hidden>
           <!-- Create free account and Sign in share one email-code form; the mode only changes the wording and whether a new account may be made (account.js). -->
           <div class="auth-modes" role="group" aria-label="Create an account or sign in">
             <button type="button" class="auth-mode" id="mode-create" aria-pressed="true">Create free account</button>
@@ -119,156 +106,8 @@
             <button type="submit" class="primary" id="verify-submit">Sign in</button>
           </form>
           <p class="notice" id="signin-status" aria-live="polite" hidden></p>
-          <p class="hero-note"><span id="gate-lede">Free to use. Create an account to get started.</span> <button type="button" class="link tour-link" id="pitch-open">New here? Take the quick tour</button></p>
-          <!-- account.js writes the same counts here as a sentence; the live pill shows them, so this is for screen readers. -->
-          <p class="visually-hidden" id="teaser" aria-live="polite"></p>
         </div>
-        <!-- Counts only: signed-out visitors never see postings. -->
-        <aside class="hero-panel" aria-label="What Terra covers">
-          <div class="hero-panel-head"><b>On the map</b><span>Rebuilt every two hours</span></div>
-          <div class="hero-stats">
-            <div class="bento-box"><p class="bento-k">Markets</p><p class="bento-v">11</p><p class="bento-s">Texas metros</p></div>
-            <div class="bento-box"><p class="bento-k">Source</p><p class="bento-v">TDLR</p><p class="bento-s">Public filings + city permits</p></div>
-            <div class="bento-box"><p class="bento-k">Cost</p><p class="bento-v">$0</p><p class="bento-s">Every feature</p></div>
-          </div>
-          <p class="hero-panel-foot">Every project links back to its public record, so you can check it yourself.</p>
-          <!-- Retired job counts, kept for live.js. -->
-          <div class="retired" hidden><div id="bento-map-box"><div class="bento-map"></div><p class="bento-s"></p></div><p id="bento-roles"></p><p id="bento-firms"></p><div id="bento-top-box"><ol id="bento-top"></ol></div></div>
-        </aside>
       </section>
-
-      <!-- Signed out: what Terra is, shown under the sign-in form. -->
-      <div id="welcome" class="welcome" hidden>
-        <div class="land-progress" aria-hidden="true"></div>
-        <!-- Horizon sections (landing-welcome.js fills them from stats.json, public counts only). -->
-        <section class="welcome-block hz-panel hz-dev" aria-labelledby="hzd-title">
-          <div class="hz-copy">
-            <p class="eyebrow">Development</p>
-            <h2 id="hzd-title">Filed, reviewed, located</h2>
-            <p class="hz-lede">Accessibility filings with TDLR are the earliest public record of a building. Each one keeps its filed cost, dates and a link to the filing. Open a project for its stage and who is building it, or follow it to hear when the filing changes.</p>
-            <p class="hz-note">Filings come from TDLR TABS, the public record of qualifying project registrations, so they are not every project in Texas.</p>
-            <button type="button" class="hz-link" data-signup>See the map <span aria-hidden="true">→</span></button>
-          </div>
-          <!-- landing-welcome.js draws the metros and makes each one a button: point at or pick a city to see where it is. -->
-          <div class="hz-visual hz-visual-map" id="hz-metros" aria-label="The eleven Texas metros Terra covers"></div>
-        </section>
-        <section class="welcome-block hz-statements" aria-labelledby="hzs-title">
-          <p class="eyebrow">The state of it</p>
-          <h2 id="hzs-title">Read the market by what's being built</h2>
-          <div class="hz-stats" id="hz-stats">
-            <div class="hz-stat"><span class="v">11</span><p>Texas metros with development filings, market figures, news and events.</p></div>
-            <div class="hz-stat"><span class="v">1st</span><p>public record of a building is its accessibility filing with TDLR. That's what the map is built from.</p></div>
-            <div class="hz-stat"><span class="v">$0</span><p>to use, with every feature included. An email address is all it takes.</p></div>
-          </div>
-        </section>
-        <section class="welcome-block hz-panel" aria-labelledby="hzr-title">
-          <div class="hz-copy">
-            <p class="eyebrow">Follow</p>
-            <h2 id="hzr-title">Track it from filing to finish</h2>
-            <p class="hz-lede">Follow a single project or a whole market. Terra checks the public record every day and tells you when a filing changes stage or new projects are filed nearby.</p>
-            <button type="button" class="hz-link" data-signup>Create a free account <span aria-hidden="true">→</span></button>
-          </div>
-          <div class="hz-visual retired" hidden><ol class="hz-cards" id="hz-firms"></ol><p class="hz-visual-s" id="hz-cities"></p></div>
-        </section>
-        <section class="welcome-block" aria-labelledby="how-title">
-          <p class="eyebrow">How it works</p>
-          <h2 id="how-title">Three moves. No password.</h2>
-          <ol class="steps">
-            <li>
-              <span class="step-num" aria-hidden="true">1</span>
-              <h3>Create a free account</h3>
-              <p>Enter any email address and we email you a 6-digit code to confirm it's yours. No password to remember.</p>
-            </li>
-            <li>
-              <span class="step-num" aria-hidden="true">2</span>
-              <h3>Open the map</h3>
-              <p>Pan and zoom across Texas, filter by city, category and stage, and open any project for its details.</p>
-            </li>
-            <li>
-              <span class="step-num" aria-hidden="true">3</span>
-              <h3>Follow what matters</h3>
-              <p>Follow a market or a single project and get an email when new filings come in or a project moves forward.</p>
-            </li>
-          </ol>
-        </section>
-
-        <section class="welcome-block" aria-labelledby="features-title">
-          <p class="eyebrow">What's inside</p>
-          <h2 id="features-title">One map, and what moves around it</h2>
-          <div class="features core-features">
-            <article class="feature">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>
-              <svg class="fx-draw" viewBox="0 0 240 160" aria-hidden="true"><path transform="translate(42 6) scale(0.43)" d="M97.8,6L176.8,6L176.8,64L226.2,76.8L258.7,85.2L293.8,84.3L331.8,94.2L331.8,140.8L345,172.5L337,209.6L296.4,234.1L252.2,264.6L245.2,297.5L250.9,321.1L226.2,318.1L196.3,294.5L169,251.8L140.4,207.2L106.6,208.7L91,229.9L54.6,198.8L31.2,168L4.7,140.5L97.2,140.5Z" /><circle class="fx-pop" cx="154" cy="57" r="3.5" style="--d: 0.6s" /><circle class="fx-pop" cx="170" cy="96" r="3.5" style="--d: 0.8s" /><circle class="fx-pop" cx="143" cy="92" r="3.5" style="--d: 1s" /><circle class="fx-pop" cx="47" cy="70" r="3.5" style="--d: 1.2s" /></svg>
-              <h3>Development map</h3>
-              <p>Projects from public building records on a map, with the stage and who is building them where the record says.</p>
-            </article>
-            <article class="feature">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" /></svg>
-              <svg class="fx-draw" viewBox="0 0 240 160" aria-hidden="true"><path d="M40 130h160M60 130V90M100 130V50M140 130V76M180 130V36" /></svg>
-              <h3>Market data</h3>
-              <p>Rents, home values, permits, population and rates for each Texas metro, side by side with what's being built.</p>
-            </article>
-            <article class="feature">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z" /><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" /></svg>
-              <svg class="fx-draw" viewBox="0 0 240 160" aria-hidden="true"><rect x="50" y="22" width="140" height="118" rx="2" /><path d="M66 42h108M66 58h48M66 72h48M66 86h48M66 100h48M66 114h48M128 58h46v56h-46z" /></svg>
-              <h3>News</h3>
-              <p>Commercial real estate headlines by city. <strong>Deal of the week</strong> lives here too: one reported Texas sale, walked through step by step.</p>
-            </article>
-            <article class="feature">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
-              <svg class="fx-draw" viewBox="0 0 240 160" aria-hidden="true"><rect x="50" y="26" width="140" height="116" rx="3" /><path d="M50 54h140M84 16v20M156 16v20M70 74h20M110 74h20M150 74h20M70 98h20M150 98h20M70 122h20M110 122h20" /><rect class="fx-pop" x="108" y="94" width="24" height="10" style="--d: 1.1s" /></svg>
-              <h3>Events</h3>
-              <p>Networking and industry events from local organizers, with dates, places and a link to register.</p>
-            </article>
-          </div>
-        </section>
-
-        <div class="welcome-pair">
-        <section class="welcome-block" aria-labelledby="free-title">
-          <p class="eyebrow">Free access</p>
-          <h2 id="free-title">$0. For anyone.</h2>
-          <div class="free-card">
-            <p>
-              Create an account with any email address. Every feature is included: the Development map, market data, news and
-              Deal of the week, events, and following projects and markets.
-            </p>
-            <p class="muted">An account keeps what you follow private to you.</p>
-          </div>
-        </section>
-
-        <section class="welcome-block" aria-labelledby="faq-title">
-          <p class="eyebrow">Questions</p>
-          <h2 id="faq-title">Good to know</h2>
-          <div class="faq">
-            <details>
-              <summary>Where do the projects come from?</summary>
-              <p>From TDLR TABS, the public record of qualifying project registrations in Texas. Accessibility filings are the earliest public record of a building, so they are not every project in Texas, but they show up early.</p>
-            </details>
-            <details>
-              <summary>Why do I need an account?</summary>
-              <p>Signing in confirms your email and keeps the projects and markets you follow private to you. It's free and needs only an email address.</p>
-            </details>
-            <details>
-              <summary>How fresh is the map?</summary>
-              <p>Terra rebuilds every two hours and reads new filings and city permits as public sources publish them. Each project links to its own record.</p>
-            </details>
-            <details>
-              <summary>Which cities are covered?</summary>
-              <p>Dallas, Fort Worth, Houston, Austin, San Antonio, El Paso, New Braunfels, College Station, Galveston, Lubbock and Midland. How much each feature has varies by city and by what public sources publish.</p>
-            </details>
-          </div>
-        </section>
-
-        </div>
-
-        <section class="welcome-cta">
-          <h2>Ready to explore?</h2>
-          <div class="welcome-cta-actions">
-            <button type="button" class="primary" id="welcome-start">Create free account</button>
-            <button type="button" class="link" id="welcome-signin">Sign in</button>
-          </div>
-        </section>
-      </div>
 
       <!-- Signed in, but the database hasn't opened the account (an unconfirmed email, or access_level() not updated yet). -->
       <section id="paywall" class="panel" hidden aria-labelledby="paywall-title">
@@ -827,107 +666,6 @@
         <button type="button" class="link" id="pp-later">Maybe later</button>
       </div>
     </dialog>
-
-    <!-- The tour: a short, skippable introduction (pitch.js). Opens once per visit for signed-out visitors, from "Take the tour", or with ?tour. -->
-    <div id="pitch" class="pitch" role="dialog" aria-modal="true" aria-roledescription="carousel" aria-label="Terra tour" hidden>
-      <div class="pitch-frame">
-        <div class="pitch-top">
-          <span class="brand">
-            <span class="brand-mark" aria-hidden="true">T</span>
-            <span class="brand-name">Terra</span>
-          </span>
-          <p class="pitch-count" id="pitch-count" aria-live="polite"></p>
-          <button type="button" class="link pitch-skip" id="pitch-skip">Skip the tour</button>
-        </div>
-        <div class="pitch-bar" aria-hidden="true"><span id="pitch-progress"></span></div>
-
-        <div class="pitch-track" id="pitch-track">
-          <section class="pitch-slide cover" aria-roledescription="slide" aria-label="1 of 6: Welcome">
-            <div class="pitch-copy">
-              <p class="eyebrow">Welcome to Terra</p>
-              <h2>The live map of Texas development.</h2>
-              <p class="pitch-lede">See what’s being built across Texas, follow the projects you care about, and read the market, news and events around them.</p>
-              <p class="pitch-lede">Free to use. This takes about a minute; skip it any time.</p>
-            </div>
-            <div class="pitch-art" aria-hidden="true">
-              <div class="pitch-icon"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6" /></svg></div>
-            </div>
-          </section>
-          <section class="pitch-slide" aria-roledescription="slide" aria-label="2 of 6: Follow projects">
-            <div class="pitch-copy">
-              <p class="eyebrow">Follow</p>
-              <h2>Track projects from filing to finish.</h2>
-              <ul class="pitch-points">
-                <li>Follow a single project, or a whole market, from the map.</li>
-                <li>Get an email when a filing changes or new projects are filed.</li>
-              </ul>
-            </div>
-            <div class="pitch-art" aria-hidden="true">
-              <div class="pitch-icon"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" /></svg></div>
-            </div>
-          </section>
-          <section class="pitch-slide" aria-roledescription="slide" aria-label="3 of 6: Development map">
-            <div class="pitch-copy">
-              <p class="eyebrow">Development map</p>
-              <h2>See what’s being built.</h2>
-              <ul class="pitch-points">
-                <li>Projects from public building records, placed on a map.</li>
-                <li>Filter by city, category and stage, and open a project for its details.</li>
-              </ul>
-            </div>
-            <div class="pitch-art" aria-hidden="true">
-              <div class="pitch-icon"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg></div>
-            </div>
-          </section>
-          <section class="pitch-slide" aria-roledescription="slide" aria-label="4 of 6: News and Deal of the week">
-            <div class="pitch-copy">
-              <p class="eyebrow">News</p>
-              <h2>Follow industry news.</h2>
-              <ul class="pitch-points">
-                <li>Commercial real estate headlines for each city Terra covers.</li>
-                <li><strong>Deal of the week</strong> is a section of News: one reported Texas sale, walked through step by step, with reported facts kept apart from teaching estimates.</li>
-              </ul>
-            </div>
-            <div class="pitch-art" aria-hidden="true">
-              <div class="pitch-icon"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z" /><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" /></svg></div>
-            </div>
-          </section>
-          <section class="pitch-slide" aria-roledescription="slide" aria-label="5 of 6: Events">
-            <div class="pitch-copy">
-              <p class="eyebrow">Events</p>
-              <h2>Discover local events.</h2>
-              <ul class="pitch-points">
-                <li>Networking and industry events from local organizers.</li>
-                <li>Dates, places and a link to register, by city.</li>
-              </ul>
-            </div>
-            <div class="pitch-art" aria-hidden="true">
-              <div class="pitch-icon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg></div>
-            </div>
-          </section>
-          <section class="pitch-slide final" aria-roledescription="slide" aria-label="6 of 6: Get started">
-            <div class="pitch-copy">
-              <p class="eyebrow">Get started</p>
-              <h2 id="pitch-final-title">Free for everyone.</h2>
-              <p class="pitch-lede" id="pitch-final-lede">Create an account with any email address. No credit card required.</p>
-              <div class="pitch-ctas">
-                <button type="button" class="primary" id="pitch-start">Create free account</button>
-                <button type="button" class="link" id="pitch-signin">Sign in</button>
-                <button type="button" class="link" id="pitch-explore">Look around first</button>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <div class="pitch-nav">
-          <button type="button" class="icon-button" id="pitch-prev" aria-label="Previous slide">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-          </button>
-          <div class="pitch-dots" id="pitch-dots" role="tablist" aria-label="Slides"></div>
-          <button type="button" class="primary pitch-next" id="pitch-next">Next</button>
-        </div>
-      </div>
-    </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </body>

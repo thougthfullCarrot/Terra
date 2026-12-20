@@ -681,7 +681,7 @@ function enter(){
 }
 splash.onclick=enter
 dlg.addEventListener('keydown',e=>{if(opening&&['ArrowRight','ArrowLeft',' '].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();enter()}},true)
-dlg.addEventListener('close',()=>{intro?.cancel();opening=false;dlg.classList.remove('opening');splash.hidden=true})
+dlg.addEventListener('close',()=>{window.frameElement?.endTour?.();intro?.cancel();opening=false;dlg.classList.remove('opening');splash.hidden=true})
 function start(){window.terraBuildings?.prefetch(4);model=undefined;opening=true;splash.hidden=false;dlg.classList.add('opening');dlg.showModal();play(!reduced.matches)
  if(reduced.matches)return enter()
  const logo=splash.firstElementChild,small=dlg.querySelector('.pTop .brand')

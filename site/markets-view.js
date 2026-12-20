@@ -265,10 +265,6 @@ function render() {
     $('m-sources').replaceChildren();
     // Keep the statewide view available at its original URL.
     const params = new URLSearchParams(location.hash.slice(1));
-    if (params.get('view') === 'classic') {
-      params.set('view', 'copper');
-      history.replaceState(history.state, '', '#' + params.toString().replace(/^markets=/, 'markets'));
-    }
     const statewide = !state.city && params.get('view') === 'overview';
     $('m-body').replaceChildren(statewide ? devStart() : devMap(state.city || 'Houston') || mapMissing());
     return;
