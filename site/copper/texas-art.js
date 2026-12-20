@@ -58,6 +58,7 @@ for(let d of cities){
  if(!center&&rnd()<.24)continue
  d.towers.push({x:(a-b)*7,y:(a+b)*3.5,h:center?h:h*(.06+.72*rnd())/(1+Math.hypot(a,b)*.35),warm:center||rnd()<.3})
  }
+ if(d.cost==null){d.h=0;d.towers=[]}
  d.towers.sort((a,b)=>a.y-b.y)
  if(coords[d.city]){
  let [x,y]=coords[d.city]

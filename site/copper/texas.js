@@ -43,6 +43,15 @@ export function texasOverview(cities, href) {
       row.querySelector('b').textContent=dollars.format(d.cost);
       list.append(row);
     }
+    // A shared market has no independent published total. Draw only a
+    // locator, with no cost tower, and keep the statewide sum unchanged.
+    for(const city of cities){
+      if(!Object.hasOwn(labels,city)||byCity.some(d=>d.city===city))continue;
+      const row=rows.get(city);
+      row.querySelector('small').textContent=city==='Galveston'?'Included in Houston':'No separate total';
+      list.append(row);
+      byCity.push({city,cost:null});
+    }
     try {
       await import('./texas-art.js');
       if(!root.isConnected) return;

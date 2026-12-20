@@ -40,7 +40,7 @@ export async function checkMap({page,base,byCity,biggest,log,v,shots}) {
   await frame.locator('#metro').click();
   await openList(frame);
   const metro=frame.getByLabel('Choose a metro');
-  log(v+' picker has only metros and All Texas',await metro.locator('option').count()===byCity.size+1 && !await metro.locator('option[value="tools"]').count());
+  log(v+' picker has only metros and All Texas',await metro.locator('option').count()===new Set([...byCity.keys(),'Galveston']).size+1 && !await metro.locator('option[value="tools"]').count());
   const times=await filterTimes(frame);
   log(v+' cost filter paints within 150 ms',Math.max(...times)<150,times.map(Math.round).join(', ')+' ms');
   for (const limit of [1,10,100,0]) {
