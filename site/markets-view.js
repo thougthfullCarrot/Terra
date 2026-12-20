@@ -42,7 +42,7 @@ import { readNewsHash } from './news.js';
 import { readEventsHash } from './events.js';
 import { stateBox } from './labels.js';
 import { countText, placeOf, project, texasMap } from './live.js';
-import { devOverview } from './devoverview.js';
+import { texasOverview } from './copper/texas.js';
 import { marketStage } from './markets-stage.js';
 import { spotlight, citySky } from './copper/markets.js';
 
@@ -1124,13 +1124,9 @@ function rates() {
  * a city's own page and on the all-markets development view. Nothing until a build has
  * read the state's project register.
  */
-/** The Development map's first screen (devoverview.js); a metro moves the hash to its map. */
 function devStart() {
-  const data = snapshot.developments;
-  if (!data?.projects?.length) return '';
-  const cities = snapshot.markets.map((m) => m.city).filter((c) => data.projects.some((p) => p.city === c));
-  // A new history entry, so Back returns to the overview.
-  return devOverview({ data, cities, onCity: (next) => (location.hash = writeMarketHash({ ...state, tool: 'map', city: next })) });
+  const cities = snapshot.markets.map(m => m.city);
+  return texasOverview(cities, city => writeMarketHash({ ...state, tool: 'map', city }) + '&view=copper');
 }
 
 function copperSelected() {
