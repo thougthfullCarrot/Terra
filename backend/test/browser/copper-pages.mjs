@@ -58,9 +58,9 @@ export async function checkCopperPages(browser,base,data,log) {
   await markets.locator('.mk-hero').waitFor();
   const copperTab=await member.locator('#m-tool-data').evaluate(el=>{
     const style=getComputedStyle(el);
-    return style.backgroundColor==='rgba(0, 0, 0, 0)' && style.borderBottomColor==='rgb(255, 147, 86)';
+    return [style.backgroundColor,style.borderBottomColor];
   });
-  log('Selected Markets tab has a copper underline and no legacy white fill',copperTab);
+  log('Selected Markets tab has a copper underline and no legacy white fill',copperTab[0]==='rgba(0, 0, 0, 0)' && copperTab[1]==='rgb(255, 147, 86)',copperTab.join(' / '));
   await markets.locator('.mk-col').first().waitFor();
   log('Markets compares every published metro', await markets.locator('.mk-col').count()===totals.byCity.length);
   await member.setViewportSize({width:390,height:844});

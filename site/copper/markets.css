@@ -65,7 +65,11 @@ body[data-section] #main:has(#home-view.with-copper){max-width:none;width:100%;p
   font:620 14px/1.35 Archivo,system-ui,sans-serif;text-transform:none;letter-spacing:0;color:#b6bac2;box-shadow:none
 }
 #market-controls .market-tools .glide-pill {display:none}
-#markets-view #market-controls .market-tools .chip[aria-current],#news-view #news-controls .market-tools .chip[aria-current]{color:white;background:transparent;border-bottom-color:#ff9356}
+#markets-view #market-controls .market-tools a.chip[aria-current]{
+  transition:none!important;background:transparent!important;color:white!important;
+  border:0!important;border-bottom:2px solid #ff9356!important;box-shadow:none!important
+}
+#news-view #news-controls .market-tools .chip[aria-current]{color:white;background:transparent;border-bottom-color:#ff9356}
 #copper-markets:empty{display:none}
 .mk-host{--line:#ffffff21;--ink:#fff;--ease:ease-out;--orange:#ff9356;color:#fafbfe;margin:18px 0 22px}
 .mk-host button{border:0;background:none;color:inherit;cursor:pointer;padding:0;min-width:0;min-height:0}
