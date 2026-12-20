@@ -1,7 +1,7 @@
 import { followButton } from './watch-view.js';
 import { projectItem } from './watch.js';
 import { categoryList, cityProjects, projectCategory } from './market.js';
-import { CENTERS, locationNote } from './devmap.js';
+import { CENTERS, locationNote } from './map-data.js';
 import { neighborhoods } from './neighborhoods.js';
 
 function cost(n) {
@@ -39,11 +39,8 @@ export function copperMap({data,cities,city,onCity}) {
   select.setAttribute('aria-label','Choose a metro');
   cities.forEach(c=>select.add(new Option(c,c,false,c===city)));
   select.add(new Option('All Texas', ''));
-  select.add(new Option('Standard map & tools', 'tools'));
-  const tools = '#markets&tool=map&view=classic&city=' + encodeURIComponent(city);
   select.onchange = () => {
-    if (select.value === 'tools') location.hash = tools;
-    else if (select.value) onCity(select.value);
+    if (select.value) onCity(select.value);
     else location.hash = '#markets&tool=map&view=overview';
   };
   const frame = document.createElement('iframe');
@@ -54,14 +51,19 @@ export function copperMap({data,cities,city,onCity}) {
   frame.src = './copper/index.html';
   frame.onload = () => {
     if (!frame.isConnected) return;
-    if (!frame.contentWindow.copperStarted) {
-      const message = document.createElement('p');
-      message.textContent = 'The 3D view could not start. ';
+    if (!frame.contentWindow?.copperStarted) {
+      const panel = document.createElement('div');
+      panel.className = 'tx-retry';
+      const title = document.createElement('h2');
+      title.textContent = city + ' map unavailable';
+      const retry = document.createElement('button');
+      retry.textContent = 'Try again';
+      retry.onclick = () => root.replaceChildren(frame);
       const link = document.createElement('a');
-      link.href = tools;
-      link.textContent = 'Open the standard map';
-      message.append(link);
-      root.replaceChildren(message);
+      link.href = '#markets&tool=map&view=overview';
+      link.textContent = 'All Texas';
+      panel.append(title, retry, link);
+      root.replaceChildren(panel);
       return;
     }
     const slot = frame.contentDocument.querySelector('aside section .mono');

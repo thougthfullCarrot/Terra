@@ -117,3 +117,5 @@ export async function spotlight(host,cities) {
   }
   draw();
 }
+
+export {codes, dollars, figures, node};

@@ -1,3 +1,4 @@
+import {copper,filterTimes,full} from './copper-filters.mjs';
 // Development map filter timing, for comparing two builds of the site on the
 // same data. Measures exactly what devmap-check's "filter change paints within
 // 150 ms" step measures (six Estimated cost changes, each timed to the next
@@ -58,21 +59,8 @@ for (const vp of [
     const page = await ctx.newPage();
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
     await page.goto(`${base}#markets&tool=map&view=classic&city=${encodeURIComponent(city)}`);
-    await page.waitForSelector('.dev-map.leaflet-container', { timeout: 30000 });
-    await page.waitForFunction((n) => document.querySelectorAll('.dev-list .dev-item').length === n, count, { timeout: 30000 });
-    await page.waitForTimeout(400);
-    const runs = await page.evaluate(async () => {
-      const select = document.querySelector('.devx-filters select[aria-label="Estimated cost"]');
-      const out = [];
-      for (const value of ['under5', '', 'over100', '', '5to25', '']) {
-        const t = performance.now();
-        select.value = value;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-        await new Promise(requestAnimationFrame);
-        out.push(performance.now() - t);
-      }
-      return out;
-    });
+    await full(page,count);
+    const runs=await filterTimes(copper(page));
     worst.push(Math.round(Math.max(...runs)));
     means.push(Math.round(runs.reduce((a, b) => a + b, 0) / runs.length));
     samples.push(...runs.map(Math.round));

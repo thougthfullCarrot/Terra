@@ -40,7 +40,7 @@ g.fillStyle=bg;g.fill(land);g.save();g.clip(land)
 g.lineWidth=.6;g.strokeStyle='#94959588';g.stroke(county)
 for(let x=0;x<760;x+=10)for(let y=0;y<660;y+=10){g.fillStyle='#dddcd832';g.fillRect(x,y,1,1)}
 g.restore();g.strokeStyle='#f9c9a4';g.lineWidth=1.3;g.stroke(land)
-const coords={...extraPins,'Dallas':[605,67],Houston:[669,208],Austin:[335,244],'San Antonio':[347,416],'El Paso':[87,244]}
+const coords={'Dallas':[605,67],Houston:[669,208],Austin:[335,244],'San Antonio':[347,416],'El Paso':[87,244],...extraPins}
 const cities=data.byCity.map(d=>{let [a,b]=project(TEXAS_PLACES[d.city]);return {...d,x:2+a+.20*b,y:113-.155*a+.77*b}}).sort((a,b)=>a.y-b.y)
 
 function line(pts,col,fill,l=1){
