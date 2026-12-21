@@ -15413,3 +15413,16 @@ body[data-section="news"],body[data-section="events"],body[data-section="home"]{
 
 #copper-home[aria-busy=true]::before{content:'';position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#ff914c,transparent);z-index:5}
 .copper-workspace iframe,.metro-stage iframe{background:#101317;color-scheme:dark}
+
+/* Keep focus inside the metro map from scrolling the outer page under the header. */
+body[data-workspace="map"]:has(.copper-workspace:not(.tx-overview)) {
+  height:100dvh;
+  min-height:0;
+  overflow:clip;
+}
+body[data-workspace="map"]:has(.copper-workspace:not(.tx-overview)) .footer {display:none}
+@media(max-width:760px){
+  body[data-workspace="map"] .metro-stage {
+    position:fixed;inset:60px 0 calc(58px + env(safe-area-inset-bottom));
+  }
+}
