@@ -54,7 +54,7 @@ export function dashboard(host,city,files,projects,headlines,events,select){
 
   $('#feedH').innerHTML=list.map((r,j)=>`<a class="projectH" href="${link(r)}"><canvas width="176" height="124" aria-hidden="true"></canvas><div><strong>${D.esc(display(r.n))}</strong><small>${D.esc(r.m.split(' · ')[0])} · ${D.esc(r.k==='Other / unclassified'?r.s:r.k)}</small></div><b>${r.c}</b>${i('right',16)}</a>`).join('')||'<p class="emptyH">No filings for this period.</p>'
   root.querySelectorAll('.projectH canvas').forEach((c,j)=>{const idx=highlights.indexOf(list[j]),g=window.houGL
-    const type=idx>=0?Number(root.querySelector('.artH').dataset.types.split(',')[idx]):
+    const type=idx>=0?Number(root.querySelector('.artH').dataset.types?.split(',')[idx]):
       /housing|residential|apartment/i.test(list[j].k)?3:/office/i.test(list[j].k)?5:/industrial/i.test(list[j].k)?2:7
     if(g&&type>=0)g.ready.then(()=>{if(c.isConnected)drawBldgs(c,[{x:88,y:72,t:type,size:158}],176,124,.48,.54)})
     else c.hidden=true})
@@ -74,5 +74,12 @@ export function dashboard(host,city,files,projects,headlines,events,select){
  }
  root.querySelectorAll('[data-list]').forEach(b=>b.onclick=()=>showList(+b.dataset.list))
  root.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>chart(+b.dataset.range))
- showList(0);chart(12);return cleanHome
+ if(data.rows.length){
+   showList(0);chart(12)
+ }else{
+   root.querySelectorAll('.tabsH,.captionH').forEach(el=>el.remove())
+   $('#feedH').textContent='Project details are unavailable.'
+   $('#chartH').textContent='Filing history is unavailable.'
+ }
+ return cleanHome
 }

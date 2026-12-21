@@ -35,7 +35,7 @@ import { startNews } from './news-view.js';
 import { startEvents } from './events-view.js';
 import { jobFlags, TITLE_GUIDE } from './career.js';
 import { retiredRoute } from './retired.js';
-import { homeSavedChanged, setHomeJobs, setHomeProfile, startHome } from './home-view.js';
+import { setHomeProfile, startHome } from './home-view.js';
 import { stateBox } from './labels.js';
 import { countText, placeOf, startTabSlider, texasMap } from './live.js';
 import { deadlineRing, glide, markKept, segmented, snapCards, startHighlight, startSwipe } from './jobs-fx.js';
@@ -180,7 +180,6 @@ function hideFeed(message) {
   $('count').textContent = '';
   $('jobs-total').textContent = '';
   $('tab-jobs-count').textContent = '';
-  setHomeJobs(0);
   $('stats').hidden = true;
   $('today').hidden = true;
   if ($('job-panel').open) $('job-panel').close();
@@ -214,7 +213,6 @@ async function setTracker(store) {
 /** Redraw what shows saved state after the tracker changes. */
 function trackerChanged() {
   if (trackerOn()) saved = trackedIds();
-  homeSavedChanged();
   if (!snapshot) return;
   drawSavedToggle();
   for (const button of $('list').querySelectorAll('.card .save')) {
@@ -391,7 +389,6 @@ function render() {
   drawAlertMe();
   countText($('jobs-total'), $('jobs-total').textContent, String(shown.length));
   $('tab-jobs-count').textContent = String(jobs.length);
-  setHomeJobs(jobs.length, jobs);
   drawSavedToggle();
 
   if (!jobs.length) {
@@ -1189,15 +1186,7 @@ startTracker({
   }
 });
 startNews();
-startHome({
-  isSaved: (id) => saved.has(id),
-  toggleSave: (job) => flipSaved(job),
-  // Home's roles open the posting on the Jobs page.
-  openJob(job) {
-    location.hash = '';
-    requestAnimationFrame(() => openPanel(job));
-  }
-});
+startHome();
 // An unsubscribe link from an alert email works without signing in.
 handleUnsubscribe(CONFIG, location).then((result) => {
   if (!result) return;

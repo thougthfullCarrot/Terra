@@ -15381,9 +15381,8 @@ body.copper-intro > :not(.copper-intro-frame):not(.copper-auth) {visibility:hidd
 @media (prefers-reduced-motion:reduce){.copper-auth{animation:none}}
 
 #home-view.with-copper:not([hidden]){display:block;padding:0;margin:0 auto;max-width:none;width:100%}
-#home-view.with-copper>:not(#copper-home),#home-view:not(.with-copper)>#copper-home{display:none}
 #copper-home{width:100vw;max-width:100vw;position:relative;margin-left:calc(50% - 50vw);overflow:hidden}
-body:has(#home-view.with-copper) .page{padding-top:0}
+body:has(#home-view.with-copper:not([hidden])) .page{padding-top:0}
 #news-title{grid-column:1 / -1}
 :is(#news-view,#events-view) .copper-sky {
   position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
