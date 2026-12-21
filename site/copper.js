@@ -45,7 +45,7 @@ export function marketData(data, city) {
     locations:neighborhoods[city].map(([name,lat,lng])=>[name,[lng,lat],city])};
 }
 
-export function copperMap({data,cities,city,onCity}) {
+export function copperMap({data,cities,city,onCity,onReady}) {
   const root = document.createElement('section');
   root.className = 'copper-workspace';
   const select = document.createElement('select');
@@ -77,10 +77,23 @@ export function copperMap({data,cities,city,onCity}) {
       link.textContent = 'All Texas';
       panel.append(title, retry, link);
       root.replaceChildren(panel);
+      onReady?.();
       return;
     }
     const slot = frame.contentDocument.querySelector('aside section .mono');
     if (slot) slot.replaceWith(select);
+    // Let the new canvas paint before retiring the visible map.
+    const win = frame.contentWindow;
+    let timer;
+    const show = () => {
+      clearTimeout(timer);
+      if (frame.isConnected) onReady?.();
+    };
+    if (win.copperPainted) show();
+    else {
+      win.addEventListener('copper-painted', show, {once:true});
+      timer = setTimeout(show, 3500);
+    }
   };
   root.append(frame);
   return root;

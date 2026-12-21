@@ -7,7 +7,13 @@ export function dashboard(host,city,files,projects,headlines,events,select){
  const shadow=host.shadowRoot||host.attachShadow({mode:'open'});
  const css=document.createElement('link');css.rel='stylesheet';css.href='./copper/home.css';
  const root=document.createElement('div'), $=s=>root.querySelector(s)
- shadow.replaceChildren(css,root)
+ if(!shadow.querySelector('link'))shadow.append(css)
+ shadow.querySelector('.homeStatus')?.remove()
+ if(shadow.querySelector('.homeDash')){
+   root.inert=true
+   root.style.cssText='position:absolute;inset:0;opacity:0;pointer-events:none'
+ }
+ shadow.append(root)
  const stats=files.filed.byCity.find(row=>row.city===city)
  const metros=files.filed.byCity.map(row=>row.city)
  const data=marketData({asOf:files.filed.asOf,projects},city)

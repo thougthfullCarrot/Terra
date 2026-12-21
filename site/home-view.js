@@ -5,7 +5,7 @@ import { pickMetro } from './home.js';
 import { metroProjects, showSection } from './markets-view.js';
 
 const $ = id => document.getElementById(id);
-let account, loading, stopDashboard;
+let account, loading, stopDashboard, cancelPending;
 let homeCity = '', metro = '', revision = 0;
 
 export function homeOpen(hash = location.hash) {
@@ -66,15 +66,20 @@ function status(root, failed = false) {
 
 async function draw() {
   const id = ++revision;
-  stopDashboard?.();
-  stopDashboard = null;
+  cancelPending?.();
+  cancelPending = null;
   const host = $('copper-home');
   if (!homeOpen() || !account) {
+    stopDashboard?.();
+    stopDashboard = null;
+    host.removeAttribute('aria-busy');
     host.shadowRoot?.replaceChildren();
     return;
   }
   const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
-  status(root);
+  const previous = root.querySelector('.homeDash');
+  if (!previous) status(root);
+  host.setAttribute('aria-busy', 'true');
   try {
     loading ??= Promise.all(['filed.json', 'news.json', 'events.json'].map(readJson));
     const [[filed, news, events], { dashboard }] = await Promise.all([loading, import('./copper/dashboard.js')]);
@@ -87,7 +92,7 @@ async function draw() {
     metro = city;
     const local = feed(filterEvents, events, city);
     const upcoming = [...local, ...feed(filterEvents, events, '').filter(e => !local.includes(e))];
-    stopDashboard = dashboard(host, city, { filed }, projects, feed(filterHeadlines, news, city), upcoming,
+    const cleanup = dashboard(host, city, { filed }, projects, feed(filterHeadlines, news, city), upcoming,
       next => { location.hash = 'home&city=' + encodeURIComponent(next); });
     const actions = document.createElement('div');
     actions.className = 'innerH homeActions';
@@ -98,12 +103,39 @@ async function draw() {
       button.onclick = handler;
       actions.append(button);
     }
-    root.querySelector('.homeDash').append(actions);
+    const next = root.lastElementChild;
+    next.append(actions);
+    const art = next.querySelector('.artH');
+    const observer = new MutationObserver(() => {
+      if (art.classList.contains('is-built')) reveal();
+    });
+    const timer = setTimeout(reveal, 4000);
+    function finish() {
+      clearTimeout(timer);
+      observer.disconnect();
+      cancelPending = null;
+    }
+    function reveal() {
+      if (id !== revision) return;
+      finish();
+      stopDashboard?.();
+      previous?.remove();
+      stopDashboard = cleanup;
+      next.inert = false;
+      next.removeAttribute('style');
+      host.removeAttribute('aria-busy');
+    }
+    cancelPending = () => { finish(); cleanup?.(); next.remove(); };
+    if (!previous || art.classList.contains('is-built')) reveal();
+    else observer.observe(art, {attributes:true, attributeFilter:['class']});
     if (!projects.length || !events || !news) loading = null;
   } catch (error) {
     if (id !== revision) return;
     console.warn('Could not open Copper Home', error);
     loading = null;
+    stopDashboard?.();
+    stopDashboard = null;
+    host.removeAttribute('aria-busy');
     status(root, true);
   }
 }

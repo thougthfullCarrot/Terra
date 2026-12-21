@@ -72,6 +72,7 @@ let devLoader = fetchDevFile;
  * devFileLoader(path) reads one market's development list; the site's own file by default.
  */
 export function setMarketLoader(next, devFileLoader = null) {
+  cancelSwitch();
   loader = next;
   devLoader = devFileLoader ?? fetchDevFile;
   snapshot = null;
@@ -91,17 +92,8 @@ export async function metroProjects(city) {
   if (currentLoader !== loader) return [];
   const data = market?.developments;
   if (!data) return [];
-  if (data.files?.[city] && !devFiles.has(city)) {
-    const file = await devLoader(data.files[city]);
-    if (currentLoader !== loader) return [];
-    if (Array.isArray(file?.projects)) {
-      // Home can open before the Markets tab creates its pruned snapshot.
-      const target = snapshot?.developments ?? data;
-      target.projects = [...target.projects.filter(p => p.city !== city), ...file.projects];
-      devFiles.set(city, 'done');
-      return file.projects;
-    }
-  }
+  await loadDevFile(data, city);
+  if (currentLoader !== loader) return [];
   return data.projects.filter(p => p.city === city);
 }
 
@@ -171,6 +163,7 @@ function section() {
 }
 
 async function show() {
+  cancelSwitch();
   const active = section();
   const open = active === 'markets';
   // style.css keeps the job counts in the masthead to the Jobs tab.
@@ -212,6 +205,7 @@ async function show() {
       return;
     }
   }
+  if (section() !== 'markets') return;
   state = readMarketHash(location.hash, snapshot);
   fillControls();
   render();
@@ -266,7 +260,8 @@ function render() {
     // Keep the statewide view available at its original URL.
     const params = new URLSearchParams(location.hash.slice(1));
     const statewide = !state.city && params.get('view') === 'overview';
-    $('m-body').replaceChildren(statewide ? devStart() : devMap(state.city || 'Houston') || mapMissing());
+    if (statewide) $('m-body').replaceChildren(devStart());
+    else openMetro(state.city || 'Houston');
     return;
   }
   if (tool) {
@@ -1127,7 +1122,50 @@ function devStart() {
   return texasOverview(cities, city => writeMarketHash({ ...state, tool: 'map', city }) + '&view=copper');
 }
 
-function devMap(city) {
+let switchId = 0;
+function cancelSwitch() {
+  switchId++;
+  const body = $('m-body');
+  body.querySelector('.metro-stage')?.remove();
+  body.removeAttribute('aria-busy');
+  body.removeAttribute('data-loading');
+}
+
+async function openMetro(city) {
+  cancelSwitch();
+  const id = switchId;
+  const body = $('m-body');
+  const current = body.querySelector('.copper-workspace:not(.tx-overview)');
+  const hash = location.hash;
+  const active = () => id === switchId && hash === location.hash;
+  if (!current) body.replaceChildren();
+  body.setAttribute('aria-busy', 'true');
+  body.dataset.loading = 'Loading ' + city + '...';
+  const data = snapshot.developments;
+  if (data) await loadDevFile(data, mapSource(data, city));
+  if (!active()) return;
+  const reveal = () => {
+    if (!active()) return;
+    current?.remove();
+    next.className = 'copper-workspace';
+    next.removeAttribute('inert');
+    body.removeAttribute('aria-busy');
+    body.removeAttribute('data-loading');
+  };
+  const next = devMap(city, reveal);
+  if (!next) {
+    cancelSwitch();
+    body.replaceChildren(mapMissing());
+    return;
+  }
+  if (current) {
+    next.className = 'metro-stage';
+    next.setAttribute('inert', '');
+  }
+  body.append(next);
+}
+
+function devMap(city, onReady) {
   const data = snapshot.developments;
   if (!data?.projects?.length) return '';
   const available = new Set(data.projects.map(p => p.city));
@@ -1135,9 +1173,9 @@ function devMap(city) {
   if (!cities.length) return '';
   if (!cities.includes(city)) return '';
   mapCity = city;
-  loadDevFile(data, mapSource(data, mapCity));
+
   return copperMap({
-    data, cities, city: mapCity,
+    data, cities, city: mapCity, onReady,
     onCity: next => {
       location.hash = writeMarketHash({ ...state, tool: 'map', city: next }) + '&view=copper';
     }
@@ -1184,25 +1222,23 @@ function devTeaser(city) {
 /**
  * market.json carries each market's biggest projects; the full list for the
  * market being looked at is its own file, downloaded once on open. The map
- * draws from the biggest ones meanwhile, and keeps them if the file fails.
+ * keeps the summary available if the full file fails.
  */
 function loadDevFile(data, city) {
   const path = data.files?.[city];
-  if (!path || devFiles.has(city)) return;
-  devFiles.set(city, 'loading');
-  const shown = snapshot;
-  devLoader(path)
-    .then((file) => {
-      if (snapshot !== shown || !Array.isArray(file?.projects)) {
-        // Let a later render ask again rather than wait on this one forever.
-        if (devFiles.get(city) === 'loading') devFiles.delete(city);
-        return;
-      }
-      data.projects = [...data.projects.filter((p) => p.city !== city), ...file.projects];
-      devFiles.set(city, 'done');
-      render();
-    })
-    .catch(() => devFiles.set(city, 'failed'));
+  if (!path) return;
+  if (devFiles.has(city)) return devFiles.get(city);
+  // Home and Map share this promise, including while the download is pending.
+  const request = Promise.resolve().then(() => devLoader(path)).then(file => {
+    if (devFiles.get(city) !== request) return;
+    if (!Array.isArray(file?.projects)) throw new Error('Invalid metro file');
+    data.projects = [...data.projects.filter(p => p.city !== city), ...file.projects];
+  }).catch(() => {
+    // Keep the summary and let the next visit retry.
+    if (devFiles.get(city) === request) devFiles.delete(city);
+  });
+  devFiles.set(city, request);
+  return request;
 }
 
 /** The Texas counties that added the most people, on the migration view. */

@@ -63,6 +63,13 @@ export async function checkCopperPages(browser,base,data,log) {
   const city=await second.innerText();
   await second.click();
   await member.locator('#copper-home h1').filter({hasText:city.replace('✓','').trim()}).waitFor();
+  await member.locator('#copper-home:not([aria-busy]) .artH.is-built').waitFor();
+  await member.evaluate(()=>{
+    location.hash='home&city=Houston';
+    setTimeout(()=>{location.hash='home&city=Austin'},25);
+  });
+  await member.locator('#copper-home:not([aria-busy]) h1').filter({hasText:'Austin'}).waitFor();
+  log('Rapid Home changes leave one active skyline',await member.locator('#copper-home .homeDash').count()===1);
   for (const section of ['news','events']){
     await member.goto(base+'#'+section);
     const canvas=member.locator('#'+section+'-title canvas[data-market]');
