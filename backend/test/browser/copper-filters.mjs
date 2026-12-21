@@ -80,9 +80,12 @@ export async function checkMap({page,base,byCity,biggest,log,v,shots}) {
   if (shots) await page.screenshot({path:shots+'/'+v+'-copper.png'});
   const sa=byCity.get('San Antonio');
   if(sa){
+    await metro.selectOption('Dallas');
     await metro.selectOption('San Antonio');
     await full(page,sa.length);
     await openList(frame);
+    await page.locator('#m-body:not([aria-busy]) .copper-workspace').waitFor();
+    log(v+' rapid metro changes leave one frame',await page.locator('#m-body iframe').count()===1);
     log(v+' metro switch to San Antonio',await metro.inputValue()==='San Antonio');
     const pdl=sa.find(p=>p.id==='TABS2026006871');
     log(v+' PDL Club in the build',Boolean(pdl));

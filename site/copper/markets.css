@@ -55,8 +55,8 @@ body[data-section] .appbar .tabs .tab {
 }
 body[data-section] .appbar .tab[aria-current=page] {border-bottom-color:#ff9356;box-shadow:inset 0 -2px #ff9356}
 body[data-section] .appbar .tab[aria-current=page]::after{background:#ff9356}
-body[data-section] #main:has(#home-view.with-copper){max-width:none;width:100%;padding-inline:0}
-#home-view.with-copper #copper-home{width:100%;transform:none;left:auto}
+body[data-section] #main:has(#home-view.with-copper:not([hidden])){max-width:none;width:100%;padding-inline:0}
+#home-view.with-copper #copper-home{width:100%;margin-left:0;transform:none;left:auto}
 #markets-view #markets-title{font:740 clamp(38px,4vw,60px)/1 Archivo,system-ui,sans-serif;letter-spacing:-.055em;text-transform:none;margin-bottom:15px}
 #markets-title:after{content:'.';color:#ff9356}
 #market-controls .market-tools,#news-controls .market-tools{display:flex;gap:clamp(10px,2vw,32px);border-bottom:1px solid #ffffff20;background:none;flex-wrap:wrap}

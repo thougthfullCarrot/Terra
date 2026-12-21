@@ -28,6 +28,22 @@ export async function checkCopperPages(browser,base,data,log) {
   await fallback.locator('#welcome-signin').click();
   log('Offline public totals still allow Copper sign-in',await fallback.locator('.copper-auth #signin-email').isVisible() && await fallback.locator('#welcome,#pitch,.hz-hero').count()===0);
   await fallback.close();
+  const interrupted=await open(true,true);
+  await interrupted.waitForFunction(()=>!document.querySelector('#feed').hidden);
+  await interrupted.evaluate(async ()=>{
+    const home=await import('./home-view.js');
+    home.setHomeAccount({});
+    location.hash='#home';
+  });
+  const retry=interrupted.locator('#copper-home .homeStatus button');
+  await retry.waitFor({timeout:20000});
+  log('Home stays in Copper without totals',await interrupted.locator('#home-sky,#home-jobs-count,.hd-hero').count()===0 &&
+    await interrupted.locator('#copper-home .homeStatus a[href*="view=copper"]').isVisible());
+  await interrupted.route('**/filed.json',r=>r.fulfill({json:totals}));
+  await retry.click();
+  await interrupted.locator('#copper-home #switchH').waitFor({timeout:30000});
+  log('Home retry restores the market dashboard',!(await retry.isVisible()));
+  await interrupted.close();
   const member=await open(true);
   await member.waitForFunction(()=>!document.querySelector('#feed').hidden);
   await member.evaluate(async ()=>{
@@ -47,6 +63,13 @@ export async function checkCopperPages(browser,base,data,log) {
   const city=await second.innerText();
   await second.click();
   await member.locator('#copper-home h1').filter({hasText:city.replace('✓','').trim()}).waitFor();
+  await member.locator('#copper-home:not([aria-busy]) .artH.is-built').waitFor();
+  await member.evaluate(()=>{
+    location.hash='home&city=Houston';
+    setTimeout(()=>{location.hash='home&city=Austin'},25);
+  });
+  await member.locator('#copper-home:not([aria-busy]) h1').filter({hasText:'Austin'}).waitFor();
+  log('Rapid Home changes leave one active skyline',await member.locator('#copper-home .homeDash').count()===1);
   for (const section of ['news','events']){
     await member.goto(base+'#'+section);
     const canvas=member.locator('#'+section+'-title canvas[data-market]');

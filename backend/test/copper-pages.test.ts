@@ -19,7 +19,7 @@ describe('Copper public tour', () => {
 
 it('loads all Home filings before the first visit to Markets and reuses the list', async () => {
   const {vi} = await import('vitest');
-  vi.stubGlobal('document', {getElementById: () => ({replaceChildren() {}})});
+  vi.stubGlobal('document', {getElementById: () => ({replaceChildren() {},querySelector(){return null},removeAttribute() {}})});
   vi.stubGlobal('location', {hash:'#home'});
   try {
     vi.doMock('../../site/contour.js', () => ({field:vi.fn()}));
@@ -30,7 +30,7 @@ it('loads all Home filings before the first visit to Markets and reuses the list
     setMarketLoader(async () => ({markets:[{}], developments:{
       files:{Dallas:'dallas.json'}, projects:projects.slice(0,1)
     }}), full);
-    expect(await metroProjects('Dallas')).toEqual(projects);
+    expect(await Promise.all([metroProjects('Dallas'),metroProjects('Dallas')])).toEqual([projects,projects]);
     expect(await metroProjects('Dallas')).toEqual(projects);
     expect(full).toHaveBeenCalledTimes(1);
     setMarketLoader(null);

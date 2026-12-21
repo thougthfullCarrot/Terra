@@ -519,6 +519,10 @@ map.on('load',()=>{
  map.addLayer({id:'area',type:'circle',source:'activity',minzoom:12,paint:{'circle-radius':['interpolate',['exponential',2],['zoom'],12,12,17,384],'circle-color':'#ff8529','circle-opacity':.095,'circle-stroke-width':1,'circle-stroke-color':'#ff904875','circle-pitch-alignment':'map'}})
  map.addLayer({id:'recent',minzoom:ink?12:0,type:'circle',source:'activity',filter:['==','m',-10],paint:{'circle-color':'#fff1bd','circle-radius':['+',size,1.2],'circle-stroke-color':'#ff6219','circle-stroke-width':1.4}})
  overview();ready=true;theme();layers()
+ map.once('render',()=>{
+   window.copperPainted=true
+   window.dispatchEvent(new Event('copper-painted'))
+ })
  map.on('click',e=>{if(window.inspectArea?.(e))return;const hit=buildingAt(e.point);if(hit){show(hit);return}const f=pointAt(e.point);if(f)show(f);else if(chosen)closeCard()})
  map.on('mousemove',e=>map.getCanvas().style.cursor=buildingAt(e.point)||pointAt(e.point)?'pointer':'')
 })
