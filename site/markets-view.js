@@ -1,4 +1,4 @@
-import { copperMap } from './copper.js';
+import { copperMap, mapSource } from './copper.js';
 // markets-view.js — draws the market data section. The rules live in market.js.
 //
 // The page's sections (Jobs, Tracker, the Development Map, Market data, News and Events) are switched by the URL hash
@@ -1131,10 +1131,11 @@ function devMap(city) {
   const data = snapshot.developments;
   if (!data?.projects?.length) return '';
   const available = new Set(data.projects.map(p => p.city));
-  const cities = snapshot.markets.map(m => m.city).filter(name => available.has(name));
+  const cities = snapshot.markets.map(m => m.city).filter(name => available.has(mapSource(data, name)) || data.files?.[name]);
   if (!cities.length) return '';
-  mapCity = cities.includes(city) ? city : cities.includes(mapCity) ? mapCity : cities[0];
-  loadDevFile(data, mapCity);
+  if (!cities.includes(city)) return '';
+  mapCity = city;
+  loadDevFile(data, mapSource(data, mapCity));
   return copperMap({
     data, cities, city: mapCity,
     onCity: next => {

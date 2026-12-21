@@ -779,7 +779,7 @@ for(let unique of [true,false])for(let r of mapped)if(r.type>=0&&stops.length<6&
 $('cityLabel').textContent=city
 document.title=city+' · TERRA'
 const vista=document.createElement('div');vista.className='mapVista';document.querySelector('aside section').prepend(vista);marketPanorama(vista,city);
-document.querySelector('.stats').innerHTML='<b>'+cfg.total+'</b> '+rows.length.toLocaleString('en-US')+' filings'
+document.querySelector('.stats').innerHTML='<b>'+cfg.total+'</b> '+rows.length.toLocaleString('en-US')+' filings'+(cfg.subset?'<br><small>Galveston city · included in Houston totals</small>':'')
 $('tour').hidden=!stops.length
 $('tour').querySelector('span').textContent=stops.length+(stops.length===1?' stop →':' stops →')
 function overview(){

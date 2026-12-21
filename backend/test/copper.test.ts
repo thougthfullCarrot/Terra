@@ -24,3 +24,16 @@ describe('Copper metro data', () => {
     expect(sample({url:'javascript:void(0)'}, {url:'https://example.org/record'}).rows.map(r=>r.source)).toEqual(['','https://example.org/record']);
   });
 });
+
+it('scopes a shared Galveston view to explicit city matches without duplicating Houston', () => {
+  const shared = { asOf:'2026-01-31', projects:[
+    {...project, id:'island', place:'GALVESTON'},
+    {...project, id:'address', address:'9 Beach Rd, Galveston, TX 77550'},
+    {...project, id:'mainland', name:'Galveston County', place:'League City'},
+    {...project, id:'elsewhere', address:'1 Galveston St, Houston, TX'}
+  ]};
+  expect(marketData(shared,'Galveston').rows.map(r=>r.id)).toEqual(['island','address']);
+  expect(marketData(shared,'Houston').rows).toHaveLength(4);
+  const separate = {...shared, projects:[...shared.projects,{...project,city:'Galveston',id:'dedicated'}]};
+  expect(marketData(separate,'Galveston').rows.map(r=>r.id)).toEqual(['dedicated']);
+});

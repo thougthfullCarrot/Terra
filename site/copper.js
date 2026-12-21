@@ -10,12 +10,25 @@ function cost(n) {
   return '$' + Number((n/divisor).toFixed(2)) + unit;
 }
 
+// Some snapshots include Galveston only within the Houston county feed.
+// Keep the original rows and IDs intact. Never infer a city from a project name.
+export function mapSource(data, city) {
+  if (city === 'Galveston' && !data.files?.Galveston && !data.projects.some(p => p.city === city)) return 'Houston';
+  return city;
+}
+
 export function marketData(data, city) {
+  const source = mapSource(data, city);
+  const projects = cityProjects(data.projects, source);
+  const local = source === city ? projects : projects.filter(p => {
+    const place = p.place?.trim();
+    return place ? /^Galveston$/i.test(place) : /,\s*Galveston,?\s+(?:TX|Texas)\b/i.test(p.address ?? '');
+  });
   const categories = new Map(categoryList().map(c => [c.key,c.label]));
   const asOf = new Date(data.asOf || Date.now());
   const year = Number.isFinite(asOf.getTime()) ? asOf.getUTCFullYear() : new Date().getUTCFullYear();
   const start = (Number.isFinite(asOf.getTime()) ? asOf.getUTCMonth() : new Date().getUTCMonth()) - 23;
-  const rows = cityProjects(data.projects, city).map((p,i) => {
+  const rows = local.map((p,i) => {
     const date = new Date(p.registered || NaN);
     const month = (date.getUTCFullYear()-year)*12 + date.getUTCMonth()-start;
     const valid = !p.approximate && p.location?.method !== 'none' && Number.isFinite(p.lng) && Number.isFinite(p.lat)
@@ -28,7 +41,7 @@ export function marketData(data, city) {
       note:locationNote(p), source:/^https:\/\//i.test(p.url) ? p.url : ''
     };
   });
-  return {city, year, start, rows, home:[...CENTERS[city]].reverse(), total:cost(rows.reduce((sum,r)=>sum+r.amount,0)),
+  return {city, subset: source !== city, year, start, rows, home:[...CENTERS[city]].reverse(), total:cost(rows.reduce((sum,r)=>sum+r.amount,0)),
     locations:neighborhoods[city].map(([name,lat,lng])=>[name,[lng,lat],city])};
 }
 
@@ -47,7 +60,7 @@ export function copperMap({data,cities,city,onCity}) {
   frame.title = city + ' development map';
   frame.market = marketData(data,city);
   frame.market.filing = new URLSearchParams(location.hash.slice(1)).get('filing');
-  frame.market.follow = row => row.cityPermit ? null : followButton(projectItem(city, row.id, row.n));
+  frame.market.follow = row => row.cityPermit ? null : followButton(projectItem(mapSource(data,city), row.id, row.n));
   frame.src = './copper/index.html';
   frame.onload = () => {
     if (!frame.isConnected) return;

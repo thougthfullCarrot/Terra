@@ -79,7 +79,7 @@ export async function checkCopperPages(browser,base,data,log) {
   await member.goto(base+'#markets&tool=map&view=overview');
   const atlas=member.locator('.tx-overview');
   await atlas.locator('.tx-pin').first().waitFor({timeout:12000});
-  const names=totals.byCity.map(d=>d.city).sort();
+  const names=(await atlas.locator('.tx-row strong').allTextContents()).sort();
   log('Texas map links every published metro',JSON.stringify((await atlas.locator('.tx-pin span').allTextContents()).sort())===JSON.stringify(names));
   for(const width of [1440,390]){
     await member.setViewportSize({width,height:844});
@@ -90,6 +90,12 @@ export async function checkCopperPages(browser,base,data,log) {
     }));
   }
   await member.setViewportSize({width:1440,height:960});
+  await atlas.locator('.tx-pin').filter({hasText:'Galveston'}).click();
+  const coast=member.frameLocator('.copper-workspace iframe');
+  await coast.locator('#cityLabel').filter({hasText:'Galveston'}).waitFor({timeout:30000});
+  await coast.locator('#list button').first().waitFor({timeout:30000});
+  log('Galveston opens its own project list',await coast.getByLabel('Choose a metro').inputValue()==='Galveston');
+  await coast.getByLabel('Choose a metro').selectOption({label:'All Texas'});
   await atlas.locator('.tx-pin').filter({hasText:'Houston'}).click();
   await member.locator('.copper-workspace iframe[title="Houston development map"]').waitFor({timeout:15000});
   log('Houston opens in Copper',member.url().includes('view=copper'));
