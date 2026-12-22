@@ -2,7 +2,8 @@
 export const modelNames = [
   'Golf', 'Data center', 'Warehouse', 'Apartments', 'Hotel', 'Office',
   'Medical', 'Retail', 'School', 'Airport terminal', 'Café',
-  'Convention center', 'Sports complex', 'Parking garage', 'Port'
+  'Convention center', 'Sports complex', 'Parking garage', 'Port',
+  null, null, 'Campus facility'
 ];
 
 // The TDLR scope identifies the use of these filings even when a snapshot
@@ -10,7 +11,23 @@ export const modelNames = [
 const verifiedFilings = new Map([
   ['TABS2027008322', 1], // Project Falcon: information technology equipment facility
   ['TABS2026006348', 1], // Equinix DA12-1: construction of a data center
-  ['TABS2025019126', 3]  // VERVE College Station: apartment building
+  ['TABS2025019126', 3], // VERVE College Station: apartment building
+  ['TABS2026017750', 1], // Project Seafox: hyperscale data center campus
+  ['TABS2026014396', 2], // Project Ranger: temperature-controlled distribution
+  ['TABS2025016173', 8], // ECISD CTE: career and technical education center
+  ['TABS2026003338', 17], // Aplin Center: teaching labs, lecture halls and assembly space
+  ['TABS2026012186', 17], // Texas A&M Semiconductor Institute: RELLIS campus research facility
+  ['TABS2025016968', 17] // NBU headquarters: operations campus with fleet, training, warehouse and office uses
+]);
+
+// Austin Issued Construction Permits (3syk-w9eu). The group can choose
+// another lead permit on refresh, so match any verified permit in the group.
+const verifiedAustinPermits = new Map([
+  ['2025-154146 BP', 3], // Lake View East, master permit 13107658: multifamily building with parking
+  ['2026-137243 BP', 11], // Convention Center areas 1–4, master permit 13680625
+  ['2026-137244 BP', 11],
+  ['2026-137245 BP', 11],
+  ['2026-137246 BP', 11]
 ]);
 
 const matches = [
@@ -34,6 +51,12 @@ const matches = [
 export function projectModel(project) {
   const verified = verifiedFilings.get(project.id);
   if (verified !== undefined) return verified;
+  if (project.source === 'city' && project.city === 'Austin') {
+    for (const permit of [project.id, ...(project.permits ?? []), ...(project.aliases ?? [])]) {
+      const model = verifiedAustinPermits.get(permit?.replace(/^CITY-Austin-/i, '').trim().toUpperCase());
+      if (model !== undefined) return model;
+    }
+  }
   // A veterinary or wildlife facility has no matching human hospital model.
   if (/\b(?:veterinary|veterinarian|animal hospital|sea turtle hospital)\b/i.test(
     [project.name, project.facility].join(' ')
