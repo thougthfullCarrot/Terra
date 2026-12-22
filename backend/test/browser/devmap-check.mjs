@@ -1,6 +1,8 @@
 // Exercise the production Copper map on real data in desktop and mobile Chromium.
 // Local server only, without credentials or external map tile requests.
 import { checkMap, copper, full } from './copper-filters.mjs';
+import { projectDescription } from '../../../site/copper/project-description.js';
+import { verifiedProject } from '../../../site/copper/project-model.js';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
@@ -33,6 +35,9 @@ const iso = /^\d{4}-\d{2}-\d{2}$/;
 // ---- Data audit: what the menus will be built from.
 const byCity = new Map();
 for (const p of data.projects) byCity.set(p.city, [...(byCity.get(p.city) ?? []), p]);
+const descriptionCounts = {verified:0, scope:0, filing:0};
+for(const project of data.projects) descriptionCounts[projectDescription(project, verifiedProject(project)).basis]++;
+console.log('Description coverage:', JSON.stringify(descriptionCounts));
 console.log(`\nData: ${data.projects.length} projects, as of ${data.asOf}`);
 for (const [city, rows] of [...byCity].sort((a, b) => b[1].length - a[1].length)) {
   const noPin = rows.filter((p) => p.lat == null || p.lng == null).length;

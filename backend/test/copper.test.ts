@@ -29,13 +29,17 @@ describe('Copper metro data', () => {
       {id:'TABS2026014396',name:'Project Ranger',scope:'New ground up tri temperature distribution facility.'},
       {id:'new',scope:'ePlan: Commercial Expedited Review - [PUBLIC PROJECT] New library and meeting rooms.'},
       {id:'long',scope:'New community center with a reading room, a kitchen and a public gathering space. ' + 'Additional site work. '.repeat(12)},
-      {id:'empty',scope:'N/A',work:'Addition',place:'Houston'}
+      {id:'empty',scope:'N/A',work:'Addition',place:'Houston'},
+      {id:'sized',work:'New construction',place:'Houston',squareFeet:18000},
+      {id:'waiting',work:'New construction',place:'Houston',awaiting:true}
     );
     const description = Object.fromEntries(entries.rows.map(row=>[row.id,'description' in row ? row.description : undefined]));
     expect(description.TABS2026014396).toContain('temperature-controlled distribution');
     expect(description.new).toBe('New library and meeting rooms.');
     expect(String(description.long).length).toBeLessThanOrEqual(160);
     expect(description.empty).toBe('Addition filing in Houston. No scope description provided.');
+    expect(description.sized).toBe('New construction filing in Houston. The filing lists 18,000 sq ft.');
+    expect(description.waiting).toBe('New construction filing in Houston. Scope details are pending.');
   });
 
   it('matches illustrations to the filing rather than its city or cost rank', () => {

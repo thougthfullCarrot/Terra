@@ -11,18 +11,27 @@ function excerpt(scope, limit = 160) {
 }
 
 export function projectDescription(project, verified) {
-  if (verified?.description) return verified.description;
+  if (verified?.description) return {text:verified.description, basis:'verified'};
   const scope = tidy(project.scope)
     .replace(/^eplan:\s*/i, '')
     .replace(/^(?:commercial )?expedited review\s*[-:]\s*/i, '')
     .replace(/^\[(?:public|pulblic) project\]\s*/i, '');
-  if (scope && !/^(?:n\/?a|none|unknown|see plans|[-.]+)[.!]?$/i.test(scope)) return excerpt(scope);
+  if (scope && !/^(?:n\/?a|none|unknown|see plans|[-.]+)[.!]?$/i.test(scope)) {
+    return {text:excerpt(scope), basis:'scope'};
+  }
 
   const facility = tidy(project.facility);
   const work = tidy(project.work);
-  if (facility && facility.toLowerCase() !== tidy(project.name).toLowerCase() && !/^\d+ building permits?$/i.test(facility)) {
-    return excerpt(work ? work + ' at ' + facility + '.' : 'Filing for ' + facility + '.');
-  }
   const place = tidy(project.place) || tidy(project.city);
-  return work && place ? excerpt(work + ' filing in ' + place + '. No scope description provided.') : 'No scope description provided in the filing.';
+  const namedFacility = facility && facility.toLowerCase() !== tidy(project.name).toLowerCase() && !/^\d+ building permits?$/i.test(facility);
+  let text = (work || 'Development') + ' filing';
+  if (namedFacility) text += ' for ' + facility;
+  if (place) text += ' in ' + place;
+  text += '.';
+  if (Number.isFinite(project.squareFeet) && project.squareFeet > 0) {
+    text += ' The filing lists ' + Math.round(project.squareFeet).toLocaleString('en-US') + ' sq ft.';
+  } else if (!namedFacility) {
+    text += project.awaiting ? ' Scope details are pending.' : ' No scope description provided.';
+  }
+  return {text:excerpt(text), basis:'filing'};
 }
