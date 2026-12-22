@@ -36,6 +36,27 @@ describe('Copper metro data', () => {
       data:1, brazos:-1, terminal:9, warehouse:2, fuel:-1
     });
   });
+
+  it('covers confirmed building uses and leaves unrelated facilities unmodeled', () => {
+    const view=sample(
+      {id:'TABS2027008322',name:'Project Falcon'},
+      {id:'TABS2026006348',name:'DA12-1'},
+      {id:'TABS2025019126',name:'VERVE College Station'},
+      {id:'convention',name:'ACCX-C1',facility:'Austin Convention Center'},
+      {id:'parking',name:'2 PARKING GARAGE BUILDING'},
+      {id:'sports',name:'City of Odessa Sports Complex'},
+      {id:'dock',name:'Infrastructure, Dock Improvements and Ship FF & E Phase 2'},
+      {id:'housing',name:'Student Housing Complex'},
+      {id:'cancer',name:'MD Anderson Cancer Center Sugar Land'},
+      {id:'turtle',name:'TAMUG - Sea Turtle Hospital'},
+      {id:'scope',name:'Phase 2',scope:'Construction of a new data center, including offices.'},
+      {id:'accessory',name:'100 Main St',scope:'Addition of signage to a site near a parking garage.'}
+    );
+    expect(Object.fromEntries(view.rows.map(row=>[row.id,'type' in row ? row.type : undefined]))).toEqual({
+      TABS2027008322:1,TABS2026006348:1,TABS2025019126:3,
+      convention:11,parking:13,sports:12,dock:14,housing:3,cancer:6,turtle:-1,scope:1,accessory:-1
+    });
+  });
 });
 
 it('scopes a shared Galveston view to explicit city matches without duplicating Houston', () => {

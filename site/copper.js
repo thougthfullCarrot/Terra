@@ -18,13 +18,18 @@ export function mapSource(data, city) {
   return city;
 }
 
-export function marketData(data, city) {
+export function metroFilingRows(data, city) {
   const source = mapSource(data, city);
   const projects = cityProjects(data.projects, source);
-  const local = source === city ? projects : projects.filter(p => {
+  return source === city ? projects : projects.filter(p => {
     const place = p.place?.trim();
     return place ? /^Galveston$/i.test(place) : /,\s*Galveston,?\s+(?:TX|Texas)\b/i.test(p.address ?? '');
   });
+}
+
+export function marketData(data, city) {
+  const source = mapSource(data, city);
+  const local = metroFilingRows(data, city);
   const categories = new Map(categoryList().map(c => [c.key,c.label]));
   const asOf = new Date(data.asOf || Date.now());
   const year = Number.isFinite(asOf.getTime()) ? asOf.getUTCFullYear() : new Date().getUTCFullYear();

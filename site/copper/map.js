@@ -246,6 +246,22 @@ if(index>=2){
     for(let i=0;i<4;i++)table(52+i*12,57)
     for(let i=0;i<3;i++){tree(36,33+i*11,10);tree(115,34+i*11,9)}
     for(let i=0;i<3;i++)car(21,32+10*i,['#ef843e','#fff8ee','#a4b9ba'][i])
+  }else if(index===11){
+    wing(16,18,120,42,3,'glass');wing(42,60,72,15,2,'stone',.12)
+  }else if(index===12){
+    rect(26,25,102,46,0,'#537e60')
+    rect(76,25,.45,46,.04,'#eee7d5');rect(26,48,102,.45,.04,'#eee7d5')
+    wing(24,14,106,10,2,'stone');wing(24,72,106,10,2,'stone',.1)
+  }else if(index===13){
+    for(let level=0;level<5;level++){
+      const z=level*5*step(0,.85);
+      box(19,18,z,116,48,.9,'#9a9a92','#d4cfbf','#7f8383')
+      for(let x=22;x<133;x+=13)box(x,65,z,1.6,2,4.8,'#cccabf','#d9d7cb','#9b9b93')
+    }
+  }else if(index===14){
+    rect(12,49,130,37,0,'#345865');rect(14,44,126,7,.1,'#b3aa97')
+    wing(21,17,72,21,1,'shed')
+    for(let x=92;x<127;x+=8)box(x,62,0,4,13,2.8,'#dfdccf','#bc7546','#7e5446')
   }else{
     wing(18,18,116,34,2,'stone');for(let i=0;i<9;i++)table(24+i*12,65)
   }
