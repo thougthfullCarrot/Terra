@@ -57,6 +57,25 @@ describe('Copper metro data', () => {
       convention:11,parking:13,sports:12,dock:14,housing:3,cancer:6,turtle:-1,scope:1,accessory:-1
     });
   });
+
+  it('uses the verified state filings and Austin permit groups for the eight featured projects', () => {
+    const state = sample(
+      {id:'TABS2026017750',name:'Project Seafox'},
+      {id:'TABS2026014396',name:'Project Ranger'},
+      {id:'TABS2025016173',name:'ECISD CTE'},
+      {id:'TABS2026003338',name:'Texas A&M University Aplin Center'},
+      {id:'TABS2026012186',name:'Texas A&M Semiconductor Institute'},
+      {id:'TABS2025016968',name:'New Braunfels Utilites Headquarters'}
+    );
+    expect(state.rows.map(row=>'type' in row ? row.type : undefined)).toEqual([1,2,8,17,17,17]);
+    const city = marketData({asOf:'2026-12-22',projects:[
+      {...project,city:'Austin',source:'city',id:'CITY-Austin-2025-154146 BP',name:'6915 Bridge Point Pkwy'},
+      {...project,city:'Austin',source:'city',id:'CITY-Austin-2026-137246 BP',name:'500 E 3rd St'},
+      {...project,city:'Austin',source:'city',id:'CITY-Austin-other',name:'6915 Bridge Point Pkwy',aliases:['2025-154146 BP']},
+      {...project,city:'Austin',source:'city',id:'CITY-Austin-unrelated',name:'500 E 3rd St'}
+    ]},'Austin');
+    expect(city.rows.map(row=>'type' in row ? row.type : undefined)).toEqual([3,11,3,-1]);
+  });
 });
 
 it('scopes a shared Galveston view to explicit city matches without duplicating Houston', () => {
