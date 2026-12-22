@@ -1,4 +1,4 @@
-import { copperMap, mapSource } from './copper.js';
+import { copperMap, mapSource, metroFilingRows } from './copper.js';
 // markets-view.js — draws the market data section. The rules live in market.js.
 //
 // The page's sections (Jobs, Tracker, the Development Map, Market data, News and Events) are switched by the URL hash
@@ -92,9 +92,9 @@ export async function metroProjects(city) {
   if (currentLoader !== loader) return [];
   const data = market?.developments;
   if (!data) return [];
-  await loadDevFile(data, city);
+  await loadDevFile(data, mapSource(data, city));
   if (currentLoader !== loader) return [];
-  return data.projects.filter(p => p.city === city);
+  return metroFilingRows(data, city);
 }
 
 /**

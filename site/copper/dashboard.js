@@ -17,6 +17,8 @@ export function dashboard(host,city,files,projects,headlines,events,select){
  const stats=files.filed.byCity.find(row=>row.city===city)
  const metros=files.filed.byCity.map(row=>row.city)
  const data=marketData({asOf:files.filed.asOf,projects},city)
+ const filingCount=data.rows.length || stats.n
+ const estimatedCost=stats.cost ?? (data.rows.length ? data.rows.reduce((sum,row)=>sum+row.amount,0) : null)
  data.rows.sort((a,b)=>b.amount-a.amount)
  const unique=new Map()
  for(const row of data.rows)if(!unique.has(row.n))unique.set(row.n,row)
@@ -33,7 +35,7 @@ export function dashboard(host,city,files,projects,headlines,events,select){
  <div class="dateline"><span></span>Market overview <em>/</em> ${esc(files.filed.asOf)}</div>
  <h1>${esc(city)}<button id="switchH" aria-label="Switch metro" aria-expanded="false">${i('down',23)}</button></h1>
  <div id="chooseH" hidden>${metros.map(n=>'<a href="#home&city='+encodeURIComponent(n)+'">'+esc(n)+(city===n?i('check',16):'')+'</a>').join('')}<a href="#markets">All Texas markets ${i('upRight',16)}</a></div>
- <div class="pairsH"><div><b>${'$'+(stats.cost/1e9).toFixed(1)+'B'}</b>Estimated cost</div><div><b>${(data.count??stats.n).toLocaleString('en-US')}</b>Project filings</div></div>
+ <div class="pairsH"><div><b>${estimatedCost==null?'—':'$'+(estimatedCost/1e9).toFixed(1)+'B'}</b>Estimated cost</div><div><b>${filingCount?.toLocaleString('en-US')??'—'}</b>Project filings</div></div>
  <p>Last 24 months · ${esc(city)} metro</p>
  <div class="actionsH"><a class="mapCta" href="${mapLink}">${i('map')} Open map ${i('arrow',17)}</a><a href="#markets&city=${encodeURIComponent(city)}">Market data ${i('upRight',16)}</a></div>
  </div>

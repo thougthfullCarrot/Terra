@@ -33,6 +33,14 @@ it('loads all Home filings before the first visit to Markets and reuses the list
     expect(await Promise.all([metroProjects('Dallas'),metroProjects('Dallas')])).toEqual([projects,projects]);
     expect(await metroProjects('Dallas')).toEqual(projects);
     expect(full).toHaveBeenCalledTimes(1);
+    const coastal = [{city:'Houston', place:'Galveston', id:3}, {city:'Houston', place:'Houston', id:4}];
+    const shared = vi.fn(async () => ({projects:coastal}));
+    setMarketLoader(async () => ({markets:[{}], developments:{
+      files:{Houston:'houston.json'}, projects:[]
+    }}), shared);
+    expect(await metroProjects('Galveston')).toEqual(coastal.slice(0,1));
+    expect(await metroProjects('Houston')).toEqual(coastal);
+    expect(shared).toHaveBeenCalledTimes(1);
     setMarketLoader(null);
     expect(await metroProjects('Dallas')).toEqual([]);
   } finally {

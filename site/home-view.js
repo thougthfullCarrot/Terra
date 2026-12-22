@@ -85,14 +85,19 @@ async function draw() {
     const [[filed, news, events], { dashboard }] = await Promise.all([loading, import('./copper/dashboard.js')]);
     if (id !== revision) return;
     const requested = new URLSearchParams(location.hash.slice(1)).get('city');
-    const city = pickMetro(requested || metro || homeCity, filed?.byCity);
+    const byCity = filed?.byCity ?? [];
+    const hasGalveston = byCity.some(row => row.city === 'Galveston');
+    const pickerRows = !hasGalveston && byCity.some(row => row.city === 'Houston')
+      ? [...byCity, {city:'Galveston'}]
+      : byCity;
+    const city = pickMetro(requested || metro || homeCity, pickerRows);
     if (!city) throw new Error('Missing market totals');
     const projects = await metroProjects(city).catch(() => []);
     if (id !== revision || !homeOpen()) return;
     metro = city;
     const local = feed(filterEvents, events, city);
     const upcoming = [...local, ...feed(filterEvents, events, '').filter(e => !local.includes(e))];
-    const cleanup = dashboard(host, city, { filed }, projects, feed(filterHeadlines, news, city), upcoming,
+    const cleanup = dashboard(host, city, { filed: {...filed, byCity:pickerRows} }, projects, feed(filterHeadlines, news, city), upcoming,
       next => { location.hash = 'home&city=' + encodeURIComponent(next); });
     const actions = document.createElement('div');
     actions.className = 'innerH homeActions';
