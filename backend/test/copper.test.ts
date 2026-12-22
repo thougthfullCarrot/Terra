@@ -23,6 +23,19 @@ describe('Copper metro data', () => {
   it('only links to HTTPS filings', () => {
     expect(sample({url:'javascript:void(0)'}, {url:'https://example.org/record'}).rows.map(r=>r.source)).toEqual(['','https://example.org/record']);
   });
+
+  it('matches illustrations to the filing rather than its city or cost rank', () => {
+    const view = marketData({asOf:'2026-12-21',projects:[
+      {...project, city:'San Antonio', name:'SAT89/90 Data Center', id:'data', cost:765e6},
+      {...project, city:'San Antonio', name:'S. Brazos Street', id:'brazos', cost:613.94e6},
+      {...project, city:'San Antonio', name:'SAT Terminal C', id:'terminal', cost:569.2e6},
+      {...project, city:'San Antonio', name:'Phase 2', facility:'Distribution Center', id:'warehouse', cost:20e6},
+      {...project, city:'San Antonio', name:'Bulk fuel terminal', id:'fuel', cost:9e6}
+    ]},'San Antonio');
+    expect(Object.fromEntries(view.rows.map(row=>[row.id,'type' in row ? row.type : undefined]))).toEqual({
+      data:1, brazos:-1, terminal:9, warehouse:2, fuel:-1
+    });
+  });
 });
 
 it('scopes a shared Galveston view to explicit city matches without duplicating Houston', () => {

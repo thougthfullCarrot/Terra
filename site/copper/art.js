@@ -133,21 +133,8 @@ function showcaseNews(c,id){
   c.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();angle+=e.key==='ArrowRight'?.23:-.23;paint()}}
  }
 }
-function marketArt(el,city){
- const presets={
-  'San Antonio':[9,1,16],
-  Houston:[3,4,11],
-  Dallas:[6,1,16],
-  Austin:[11,3,5],
-  'Fort Worth':[6,9,18],
-  'College Station':[8,3,1],
-  'El Paso':[2,8,17],
-  Galveston:[13,8,14],
-  Midland:[4,12,8],
-  'New Braunfels':[5,8,17],
-  Lubbock:[6,3,2]
- }
- const types=presets[city],g=window.houGL
+function marketArt(el,city,types){
+ const g=window.houGL
  el.dataset.types=types.join(',')
 
  if(!g?.district)return fallbackCity(el,city)
@@ -304,9 +291,11 @@ function renderMarket(el,city,types,district,bank){
    const height=mesh?.geometry.boundingBox?.max.y||3.3
    const [x,y]=project((j-1)*22+(t===4?-1.3:t===5?-2.7:0),t===4?-2:-1,height)
    const [cx,cy]=project((j-1)*22,0,0)
-   const hit=tag.querySelector('i')||tag.appendChild(document.createElement('i'))
-   hit.setAttribute('aria-hidden','true')
-   Object.assign(hit.style,{left:'calc(50% + '+(cx-x)+'px)',width:17.4*P+'px',height:cy-y+P*3.5+'px'})
+   if(mesh){
+    const hit=tag.querySelector('i')||tag.appendChild(document.createElement('i'))
+    hit.setAttribute('aria-hidden','true')
+    Object.assign(hit.style,{left:'calc(50% + '+(cx-x)+'px)',width:17.4*P+'px',height:cy-y+P*3.5+'px'})
+   }
    tag.style.left=x+'px';tag.style.top=(y-1)+'px'
    tag.style.setProperty('--leader',Math.max(11,Math.min(27,y-h*.474-24))+'px')
   })
