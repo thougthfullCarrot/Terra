@@ -1,4 +1,5 @@
 import {filedTotals} from '../../../site/filed.js';
+import {marketData} from '../../../site/copper.js';
 
 // Exercise both account states offline. No auth credentials or emails leave the test.
 export async function checkCopperPages(browser,base,data,log) {
@@ -53,6 +54,10 @@ export async function checkCopperPages(browser,base,data,log) {
   });
   await member.locator('#copper-home .artH.is-built').waitFor({timeout:30000});
   log('Copper Home displays a city and live filing links',await member.locator('#copper-home .beacon').count()>0);
+  const homeCity = totals.byCity[0].city;
+  const ranked = marketData(data,homeCity).rows.sort((a,b)=>b.amount-a.amount);
+  const featured = ranked.filter((row,i)=>ranked.findIndex(other=>other.n===row.n)===i).slice(0,3);
+  log('Home models follow the featured filings',await member.locator('#copper-home .artH').getAttribute('data-types')===featured.map(r=>r.type).join(','));
   log('Home switcher stays centered',await member.locator('#switchH').evaluate(b=>{
     const arrow=b.querySelector('svg').getBoundingClientRect(),box=b.getBoundingClientRect();
     return Math.abs(arrow.y+arrow.height/2-box.y-box.height/2)<2;

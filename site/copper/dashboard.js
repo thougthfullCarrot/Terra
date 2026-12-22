@@ -46,7 +46,7 @@ export function dashboard(host,city,files,projects,headlines,events,select){
  <section class="boardH"><div class="rowH"><h2>Texas events</h2><a href="#events">All events →</a></div>
  ${events.slice(0,3).map(e=>{const d=dateParts(e.start,zoneOf(e));return `<a class="eventH" href="${safe(e.url)}" target="_blank" rel="noopener"><time>${esc(d?.month)}<b>${esc(d?.day)}</b></time><div>${esc(e.title)}<small>${esc(e.city)}</small></div></a>`}).join('')||'<p>No upcoming events.</p>'}</section>
  </div>`
- const cleanHome=marketArt(root.querySelector('.artH'),city)
+ const cleanHome=marketArt(root.querySelector('.artH'),city,highlights.map(r=>r.type))
  const picker=$('#chooseH'),toggle=$('#switchH')
  function open(v){picker.hidden=!v;toggle.setAttribute('aria-expanded',v)}
  toggle.onclick=()=>open(picker.hidden)
@@ -59,9 +59,8 @@ export function dashboard(host,city,files,projects,headlines,events,select){
   let list=t===0?data.rows.slice(0,4):data.recent
 
   $('#feedH').innerHTML=list.map((r,j)=>`<a class="projectH" href="${link(r)}"><canvas width="176" height="124" aria-hidden="true"></canvas><div><strong>${D.esc(display(r.n))}</strong><small>${D.esc(r.m.split(' · ')[0])} · ${D.esc(r.k==='Other / unclassified'?r.s:r.k)}</small></div><b>${r.c}</b>${i('right',16)}</a>`).join('')||'<p class="emptyH">No filings for this period.</p>'
-  root.querySelectorAll('.projectH canvas').forEach((c,j)=>{const idx=highlights.indexOf(list[j]),g=window.houGL
-    const type=idx>=0?Number(root.querySelector('.artH').dataset.types?.split(',')[idx]):
-      /housing|residential|apartment/i.test(list[j].k)?3:/office/i.test(list[j].k)?5:/industrial/i.test(list[j].k)?2:7
+  root.querySelectorAll('.projectH canvas').forEach((c,j)=>{const g=window.houGL
+    const type=list[j].type
     if(g&&type>=0)g.ready.then(()=>{if(c.isConnected)drawBldgs(c,[{x:88,y:72,t:type,size:158}],176,124,.48,.54)})
     else c.hidden=true})
  }

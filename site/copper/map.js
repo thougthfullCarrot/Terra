@@ -404,23 +404,8 @@ const home=cfg.home,pitch=44,reduce=matchMedia('(prefers-reduced-motion:reduce)'
 let chosen=null,filtered=[],base=[],only=false,alpha=false,day=false,heat=false,cost=false,cut=24,timer=0,stopNumber=-1,ready=false,flat=false
 const stops=[]
 const month=i=>i<0?'Outside chart':new Date(cfg.year,cfg.start+i,1).toLocaleString('en-US',{month:'short',year:'numeric'}); document.querySelectorAll('.axis span').forEach((el,i)=>el.textContent=month(Math.min(23,i*6)))
-const modelNames=['Golf','Data center','Warehouse','Apartments','Hotel','Office','Medical','Retail','School','Airport terminal','Café']
-function classify(r){
- const s=r.n+' '+r.m
- if(/utsa park golf/i.test(s))return 0
- if(/^sat terminal c$|terminal f concourse/i.test(r.n))return 9
- if(/coffee shop|7\s*brew|dutch bros|starbucks|coffee house/i.test(s))return 10
- if(/data cent|^sat14a/i.test(s))return 1
- if(/warehouse|distribution center|fulfillment cent/i.test(s))return 2
- if(/apartments?|multifamily|multi-family|townhomes?|residences|\bflats\b/i.test(s)||r.k==='Residential'&&/new construction/i.test(s))return 3
- if(/hotel|motel|hampton inn|residence inn|courtyard by marriott/i.test(s))return 4
- if(/hospital|medical|clinic|health cent|urgent care/i.test(s))return 6
- if(/school|academy|elementary|high school|\bnew hs\b/i.test(s))return 8
- if(/office building|office bldg|office park|\boffices?\b/i.test(s)||r.k==='Office'&&/new construction/i.test(s))return 5
- if(/retail|shopping center|grocery|strip center|new store/i.test(s))return 7
- return -1
-}
-for(const r of rows){r.v=r.amount/1e6;r.type=classify(r);r.text=(r.addr+' '+r.id+' '+r.n+' '+r.m+' '+(modelNames[r.type]||'')).toLowerCase()}
+const {modelNames=[]}=cfg
+for(const r of rows){r.v=r.amount/1e6;r.type??=-1;r.text=(r.addr+' '+r.id+' '+r.n+' '+r.m+' '+(modelNames[r.type]||'')).toLowerCase()}
 for(const k of [...new Set(rows.map(r=>r.k))].sort())$('sector').add(new Option(k,k))
 const palettes=[{background:'#111419',water:'#183443',waterway:'#234158',landuse_residential:'#1e2228',landcover_wood:'#1c2b29',landuse_park:'#21312c',highway_major_inner:'#53565b',highway_motorway_inner:'#82807a',highway_minor:'#373c42',building:'#737d87'},
 {background:'#e8e7df',water:'#9dc9d8',waterway:'#98c3d2',landuse_residential:'#f5f2ea',landcover_wood:'#bfd4bd',landuse_park:'#c3dabd',highway_major_inner:'#ffffff',highway_motorway_inner:'#fffaf4',highway_minor:'#fff',building:'#bdc2c1'}]

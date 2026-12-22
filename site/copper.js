@@ -3,6 +3,7 @@ import { projectItem } from './watch.js';
 import { categoryList, cityProjects, projectCategory } from './market.js';
 import { CENTERS, locationNote } from './map-data.js';
 import { neighborhoods } from './neighborhoods.js';
+import { modelNames, projectModel } from './copper/project-model.js';
 
 function cost(n) {
   if (!Number.isFinite(n)) return '—';
@@ -34,7 +35,7 @@ export function marketData(data, city) {
     const valid = !p.approximate && p.location?.method !== 'none' && Number.isFinite(p.lng) && Number.isFinite(p.lat)
       && p.lng >= -107 && p.lng <= -93 && p.lat >= 25 && p.lat <= 37;
     return {
-      i, cityPermit:p.source === "city", n:p.name || p.id || "Untitled filing", id:String(p.id), addr:p.address || '', s:p.status || '',
+      i, type:projectModel(p), cityPermit:p.source === "city", n:p.name || p.id || "Untitled filing", id:String(p.id), addr:p.address || '', s:p.status || '',
       k:categories.get(projectCategory(p)), m:[p.place || city,p.facility,p.work].filter(Boolean).join(' · '),
       month:month >= 0 && month < 24 ? month : -1, c:cost(p.cost), amount:Number.isFinite(p.cost)?p.cost:0,
       ll:valid ? [p.lng,p.lat] : null, a:valid ? 0 : p.approximate ? 1 : 2,
@@ -58,7 +59,7 @@ export function copperMap({data,cities,city,onCity,onReady}) {
   };
   const frame = document.createElement('iframe');
   frame.title = city + ' development map';
-  frame.market = marketData(data,city);
+  frame.market = {...marketData(data,city), modelNames};
   frame.market.filing = new URLSearchParams(location.hash.slice(1)).get('filing');
   frame.market.follow = row => row.cityPermit ? null : followButton(projectItem(mapSource(data,city), row.id, row.n));
   frame.src = './copper/index.html';
