@@ -24,6 +24,20 @@ describe('Copper metro data', () => {
     expect(sample({url:'javascript:void(0)'}, {url:'https://example.org/record'}).rows.map(r=>r.source)).toEqual(['','https://example.org/record']);
   });
 
+  it('carries concise descriptions from verified uses or the filing scope', () => {
+    const entries = sample(
+      {id:'TABS2026014396',name:'Project Ranger',scope:'New ground up tri temperature distribution facility.'},
+      {id:'new',scope:'ePlan: Commercial Expedited Review - [PUBLIC PROJECT] New library and meeting rooms.'},
+      {id:'long',scope:'New community center with a reading room, a kitchen and a public gathering space. ' + 'Additional site work. '.repeat(12)},
+      {id:'empty',scope:'N/A',work:'Addition',place:'Houston'}
+    );
+    const description = Object.fromEntries(entries.rows.map(row=>[row.id,'description' in row ? row.description : undefined]));
+    expect(description.TABS2026014396).toContain('temperature-controlled distribution');
+    expect(description.new).toBe('New library and meeting rooms.');
+    expect(String(description.long).length).toBeLessThanOrEqual(160);
+    expect(description.empty).toBe('Addition filing in Houston. No scope description provided.');
+  });
+
   it('matches illustrations to the filing rather than its city or cost rank', () => {
     const view = marketData({asOf:'2026-12-21',projects:[
       {...project, city:'San Antonio', name:'SAT89/90 Data Center', id:'data', cost:765e6},

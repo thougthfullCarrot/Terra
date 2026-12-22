@@ -848,6 +848,7 @@ function show(r,tourIndex=-1){
  const card=$('card')
  const nav=stopNumber>=0?'<div class="controls"><span>Model tour &nbsp; '+(stopNumber+1)+' / '+stops.length+'</span><button aria-label="Previous model" id="prev">←</button><button aria-label="Next model" id="next">→</button><button aria-label="End tour" id="end">×</button></div>':'<button class="close" aria-label="Close details">×</button>'
  card.innerHTML=nav+'<div class="mono">'+esc(r.k)+'</div><h2>'+esc(r.n)+'</h2><p>'+esc(r.m)+'</p>'+
+ (r.description?'<p class="project-description">'+esc(r.description)+'</p>':'')+
  (r.type>=0?'<div class="model"><canvas width="656" height="400" tabindex="0" aria-label="Illustrative '+modelNames[r.type]+' model. Drag or use arrow keys to rotate."></canvas><small>'+modelNames[r.type]+' concept · Drag to turn</small></div>':'')+
  '<div class="measure"><div><small>Estimated cost</small><b>'+esc(r.c)+'</b></div><div><small>Filed</small><b>'+(r.month<0?'See source':month(r.month))+'</b></div></div>'+
  '<p>'+esc(r.addr)+'</p><p>'+esc(r.note)+'</p><p>'+esc(r.id)+' · '+esc(r.s)+'</p><a href="'+esc(r.source)+'" target="_blank" rel="noopener">'+(r.cityPermit?'City records':'State filing')+' ↗</a>'

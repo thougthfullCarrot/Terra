@@ -59,6 +59,8 @@ body{background:#0c0e11}
 .projectH canvas{width:68px;height:49px;background:radial-gradient(ellipse at center,#39322f,#222327);border:1px solid #ffffff0d;border-radius:8px}
 .projectH div,.eventH div{min-width:0;flex:1}
 .projectH strong,.gridH small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.projectH .projectDescription{margin:4px 0 0;color:#b7bdc6;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.projectH canvas,.projectH b{flex-shrink:0}
 .gridH small,.statH,.axisH{font-size:12px;color:#a2a7b0;font-weight:500;margin-top:4px}
 .projectH b{font-size:16px;font-weight:700}
 .projectH>svg,.eventH>svg,.storyH>svg{color:#888e98}

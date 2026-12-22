@@ -60,7 +60,11 @@ export function dashboard(host,city,files,projects,headlines,events,select){
   root.querySelectorAll('[data-list]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.list===t))
   let list=t===0?data.rows.slice(0,4):data.recent
 
-  $('#feedH').innerHTML=list.map((r,j)=>`<a class="projectH" href="${link(r)}"><canvas width="176" height="124" aria-hidden="true"></canvas><div><strong>${D.esc(display(r.n))}</strong><small>${D.esc(r.m.split(' · ')[0])} · ${D.esc(r.k==='Other / unclassified'?r.s:r.k)}</small></div><b>${r.c}</b>${i('right',16)}</a>`).join('')||'<p class="emptyH">No filings for this period.</p>'
+  $('#feedH').innerHTML=list.map(r=>`<a class="projectH" href="${link(r)}">
+    <canvas width="176" height="124" aria-hidden="true"></canvas>
+    <div><strong>${D.esc(display(r.n))}</strong><small>${D.esc(r.m.split(' · ')[0])} · ${D.esc(r.k==='Other / unclassified'?r.s:r.k)}</small>
+    <p class="projectDescription">${D.esc(r.description)}</p></div>
+    <b>${r.c}</b>${i('right',16)}</a>`).join('')||'<p class="emptyH">No filings for this period.</p>'
   root.querySelectorAll('.projectH canvas').forEach((c,j)=>{const g=window.houGL
     const type=list[j].type
     if(g&&type>=0)g.ready.then(()=>{if(c.isConnected)drawBldgs(c,[{x:88,y:72,t:type,size:158}],176,124,.48,.54)})

@@ -58,6 +58,7 @@ export async function checkCopperPages(browser,base,data,log) {
   const ranked = marketData(data,homeCity).rows.sort((a,b)=>b.amount-a.amount);
   const featured = ranked.filter((row,i)=>ranked.findIndex(other=>other.n===row.n)===i).slice(0,3);
   log('Home models follow the featured filings',await member.locator('#copper-home .artH').getAttribute('data-types')===featured.map(r=>r.type).join(','));
+  log('Home shows a short filing description',Boolean((await member.locator('#copper-home .projectDescription').first().innerText()).trim()));
   log('Home switcher stays centered',await member.locator('#switchH').evaluate(b=>{
     const arrow=b.querySelector('svg').getBoundingClientRect(),box=b.getBoundingClientRect();
     return Math.abs(arrow.y+arrow.height/2-box.y-box.height/2)<2;
