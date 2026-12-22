@@ -40,6 +40,10 @@ export async function checkMap({page,base,byCity,biggest,log,v,shots}) {
   await frame.locator('#card .close').click();
   await frame.locator('#metro').click();
   await openList(frame);
+  const summaries = frame.locator('#list button .filing-summary');
+  log(v+' every rendered result includes a short description',
+    await summaries.count() === await frame.locator('#list button').count() &&
+    await summaries.evaluateAll(els=>els.length>0 && els.every(el=>el.textContent.trim())));
   const metro=frame.getByLabel('Choose a metro');
   log(v+' picker has only metros and All Texas',await metro.locator('option').count()===new Set([...byCity.keys(),'Galveston']).size+1 && !await metro.locator('option[value="tools"]').count());
   const times=await filterTimes(frame);

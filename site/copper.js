@@ -37,12 +37,14 @@ export function marketData(data, city) {
   const start = (Number.isFinite(asOf.getTime()) ? asOf.getUTCMonth() : new Date().getUTCMonth()) - 23;
   const rows = local.map((p,i) => {
     const verified = verifiedProject(p);
+    const description = projectDescription(p,verified);
     const date = new Date(p.registered || NaN);
     const month = (date.getUTCFullYear()-year)*12 + date.getUTCMonth()-start;
     const valid = !p.approximate && p.location?.method !== 'none' && Number.isFinite(p.lng) && Number.isFinite(p.lat)
       && p.lng >= -107 && p.lng <= -93 && p.lat >= 25 && p.lat <= 37;
     return {
-      i, type:projectModel(p,verified), description:projectDescription(p,verified), cityPermit:p.source === "city", n:p.name || p.id || "Untitled filing", id:String(p.id), addr:p.address || '', s:p.status || '',
+      i, type:projectModel(p,verified), description:description.text, descriptionBasis:description.basis,
+      cityPermit:p.source === "city", n:p.name || p.id || "Untitled filing", id:String(p.id), addr:p.address || '', s:p.status || '',
       k:categories.get(projectCategory(p)), m:[p.place || city,p.facility,p.work].filter(Boolean).join(' · '),
       month:month >= 0 && month < 24 ? month : -1, c:cost(p.cost), amount:Number.isFinite(p.cost)?p.cost:0,
       ll:valid ? [p.lng,p.lat] : null, a:valid ? 0 : p.approximate ? 1 : 2,

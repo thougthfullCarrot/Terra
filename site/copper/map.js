@@ -801,7 +801,13 @@ function overview(){
 
 
 let resultRows=[],rendered=0
-const resultItem=r=>'<button data-i="'+r.i+'"><b>'+esc(r.c)+'</b><strong>'+esc(r.n)+'</strong><small>'+esc(r.m.split(' · ')[0])+' · '+esc(r.k)+(r.a===1?' · ZIP only':r.a?' · Unmapped':'')+(r.type>=0?'<span class="badge">3D</span>':'')+'</small></button>'
+function resultItem(r){
+ const location=r.a===1?' · ZIP only':r.a?' · Unmapped':''
+ const badge=r.type>=0?'<span class="badge">3D</span>':''
+ return '<button data-i="'+r.i+'"><b>'+esc(r.c)+'</b><strong>'+esc(r.n)+'</strong>'+
+  '<small>'+esc(r.m.split(' · ')[0])+' · '+esc(r.k)+location+badge+'</small>'+
+  '<span class="filing-summary">'+esc(r.description||'No scope description provided.')+'</span></button>'
+}
 function growList(){
  const panel=$('list'),end=Math.min(rendered+60,resultRows.length)
  if(end<=rendered)return

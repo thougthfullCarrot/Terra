@@ -860,7 +860,8 @@ input,select,#located,select option{color:var(--fg);background:var(--well);borde
 #light,#tour,.toolbar,.controls,#legend>div:first-child{display:flex;align-items:center;gap:9px}#light{border:1px solid var(--edge);padding:7px 12px;border-radius:18px;font-size:12px}#light:hover{background:var(--chip)}
 #tour{background:#ff752414;color:var(--accent);width:100%;margin:18px 0 1px;padding:11px 12px;border-radius:8px;border:1px solid #ff722640;font-size:13px;font-weight:740}
 #tour span{margin-left:auto;font-size:11px;color:var(--sub)}#tour:hover{background:#ff702e2e}
-#list button{padding:15px 21px;content-visibility:auto;contain-intrinsic-size:auto 80px}
+#list button{padding:15px 21px;content-visibility:auto;contain-intrinsic-size:auto 112px}
+#list .filing-summary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:5px;color:var(--sub);font-size:12px;line-height:1.4}
 #list small{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#list .badge{color:var(--accent);font:600 10px Archivo;border:1px solid #ff702e66;border-radius:4px;padding:2px 4px;margin-left:3px}
 #list .active{content-visibility:visible}#mapped{color:var(--fg)}#details{font-size:11px;margin:3px 0 0}footer{padding:13px 21px;font-size:12px}
 #tools{left:18px;right:18px;top:17px;gap:9px;pointer-events:none;z-index:3}
