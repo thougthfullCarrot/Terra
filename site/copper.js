@@ -3,7 +3,8 @@ import { projectItem } from './watch.js';
 import { categoryList, cityProjects, projectCategory } from './market.js';
 import { CENTERS, locationNote } from './map-data.js';
 import { neighborhoods } from './neighborhoods.js';
-import { modelNames, projectModel } from './copper/project-model.js';
+import { modelNames, projectModel, verifiedProject } from './copper/project-model.js';
+import { projectDescription } from './copper/project-description.js';
 
 function cost(n) {
   if (!Number.isFinite(n)) return '—';
@@ -35,12 +36,13 @@ export function marketData(data, city) {
   const year = Number.isFinite(asOf.getTime()) ? asOf.getUTCFullYear() : new Date().getUTCFullYear();
   const start = (Number.isFinite(asOf.getTime()) ? asOf.getUTCMonth() : new Date().getUTCMonth()) - 23;
   const rows = local.map((p,i) => {
+    const verified = verifiedProject(p);
     const date = new Date(p.registered || NaN);
     const month = (date.getUTCFullYear()-year)*12 + date.getUTCMonth()-start;
     const valid = !p.approximate && p.location?.method !== 'none' && Number.isFinite(p.lng) && Number.isFinite(p.lat)
       && p.lng >= -107 && p.lng <= -93 && p.lat >= 25 && p.lat <= 37;
     return {
-      i, type:projectModel(p), cityPermit:p.source === "city", n:p.name || p.id || "Untitled filing", id:String(p.id), addr:p.address || '', s:p.status || '',
+      i, type:projectModel(p,verified), description:projectDescription(p,verified), cityPermit:p.source === "city", n:p.name || p.id || "Untitled filing", id:String(p.id), addr:p.address || '', s:p.status || '',
       k:categories.get(projectCategory(p)), m:[p.place || city,p.facility,p.work].filter(Boolean).join(' · '),
       month:month >= 0 && month < 24 ? month : -1, c:cost(p.cost), amount:Number.isFinite(p.cost)?p.cost:0,
       ll:valid ? [p.lng,p.lat] : null, a:valid ? 0 : p.approximate ? 1 : 2,

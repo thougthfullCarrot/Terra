@@ -36,6 +36,7 @@ export async function checkMap({page,base,byCity,biggest,log,v,shots}) {
   const hash=new URL(page.url()).hash;
   log(v+' old bookmarks keep city and filing in Copper',hash.includes('view=copper') && hash.includes('filing=') && await frame.locator('#cityLabel').textContent()===biggest);
   await frame.locator('#card').filter({hasText:rows[0].id}).waitFor({timeout:20000});
+  log(v+' project detail shows a filing description',Boolean((await frame.locator('#card .project-description').innerText()).trim()));
   await frame.locator('#card .close').click();
   await frame.locator('#metro').click();
   await openList(frame);

@@ -9,25 +9,27 @@ export const modelNames = [
 // The TDLR scope identifies the use of these filings even when a snapshot
 // carries only their project code and facility name.
 const verifiedFilings = new Map([
-  ['TABS2027008322', 1], // Project Falcon: information technology equipment facility
-  ['TABS2026006348', 1], // Equinix DA12-1: construction of a data center
-  ['TABS2025019126', 3], // VERVE College Station: apartment building
-  ['TABS2026017750', 1], // Project Seafox: hyperscale data center campus
-  ['TABS2026014396', 2], // Project Ranger: temperature-controlled distribution
-  ['TABS2025016173', 8], // ECISD CTE: career and technical education center
-  ['TABS2026003338', 17], // Aplin Center: teaching labs, lecture halls and assembly space
-  ['TABS2026012186', 17], // Texas A&M Semiconductor Institute: RELLIS campus research facility
-  ['TABS2025016968', 17] // NBU headquarters: operations campus with fleet, training, warehouse and office uses
+  ['TABS2027008322', {type:1, description:'A 561,000-square-foot data center in Dallas.'}],
+  ['TABS2026006348', {type:1, description:'A four-story Equinix data center on West Mockingbird Lane.'}],
+  ['TABS2025019126', {type:3, description:'A student apartment building near Texas A&M with structured parking and shared amenities.'}],
+  ['TABS2026017750', {type:1, description:'An expansion of a hyperscale data center campus with 12 new buildings and five substations.'}],
+  ['TABS2026014396', {type:2, description:'A temperature-controlled distribution facility serving restaurants.'}],
+  ['TABS2025016173', {type:8, description:'A two-story career and technical education center for Ector County ISD.'}],
+  ['TABS2026003338', {type:17, description:'A Texas A&M teaching facility with lecture halls, learning labs, and kitchens.'}],
+  ['TABS2026012186', {type:17, description:'A semiconductor research facility with a cleanroom and laboratories on the RELLIS campus.'}],
+  ['TABS2025016968', {type:17, description:'A utility operations campus with offices, a warehouse, and space for fleet maintenance and training.'}]
 ]);
 
 // Austin Issued Construction Permits (3syk-w9eu). The group can choose
 // another lead permit on refresh, so match any verified permit in the group.
+const lakeView = {type:3, description:'A multistory residential development at Lake View East with structured parking.'};
+const convention = {type:11, description:'Four building permits covering the redevelopment of the Austin Convention Center.'};
 const verifiedAustinPermits = new Map([
-  ['2025-154146 BP', 3], // Lake View East, master permit 13107658: multifamily building with parking
-  ['2026-137243 BP', 11], // Convention Center areas 1–4, master permit 13680625
-  ['2026-137244 BP', 11],
-  ['2026-137245 BP', 11],
-  ['2026-137246 BP', 11]
+  ['2025-154146 BP', lakeView], // Master permit 13107658
+  ['2026-137243 BP', convention], // Master permit 13680625
+  ['2026-137244 BP', convention],
+  ['2026-137245 BP', convention],
+  ['2026-137246 BP', convention]
 ]);
 
 const matches = [
@@ -48,15 +50,20 @@ const matches = [
   [7, /\b(?:retail|shopping center|grocery|strip center|new store)\b/i]
 ];
 
-export function projectModel(project) {
+export function verifiedProject(project) {
   const verified = verifiedFilings.get(project.id);
   if (verified !== undefined) return verified;
   if (project.source === 'city' && project.city === 'Austin') {
     for (const permit of [project.id, ...(project.permits ?? []), ...(project.aliases ?? [])]) {
-      const model = verifiedAustinPermits.get(permit?.replace(/^CITY-Austin-/i, '').trim().toUpperCase());
-      if (model !== undefined) return model;
+      const record = verifiedAustinPermits.get(permit?.replace(/^CITY-Austin-/i, '').trim().toUpperCase());
+      if (record) return record;
     }
   }
+  return null;
+}
+
+export function projectModel(project, verified = verifiedProject(project)) {
+  if (verified) return verified.type;
   // A veterinary or wildlife facility has no matching human hospital model.
   if (/\b(?:veterinary|veterinarian|animal hospital|sea turtle hospital)\b/i.test(
     [project.name, project.facility].join(' ')
