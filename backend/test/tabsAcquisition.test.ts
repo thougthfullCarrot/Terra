@@ -318,7 +318,9 @@ describe('city permits at the Merc', () => {
     // Distinct sites, distinct points, TABS costs untouched (never summed with the city's).
     expect(b12).toMatchObject({ id: 'TABS2025017471', cost: 5_840_000, lat: 29.574564, lng: -98.600688, approximate: false, locatedFrom: 'City permit COM-IFO-PMT26-40500099 at this address' });
     expect(b3).toMatchObject({ id: 'TABS2025017477', cost: 3_721_000, lat: 29.574234, lng: -98.599389, approximate: false, locatedFrom: 'City permit COM-RW-PMT26-41100026 at this address' });
-    expect(b12!.aliases).toEqual(expect.arrayContaining(['COM-SHL-PMT25-40400053', 'COM-SHL-PMT25-40400054', 'Suite 100 Coffee']));
+    expect(b12!.aliases).toEqual(expect.arrayContaining(['COM-SHL-PMT25-40400053', 'COM-SHL-PMT25-40400054']));
+    // A tenant's finish-out name is not the shell filing's name (2026-12-09 audit).
+    expect(b12!.aliases).not.toContain('Suite 100 Coffee');
     expect(b3!.aliases).toEqual(expect.arrayContaining(['COM-SHL-PMT25-40400055', 'Merc Retail Development']));
     // One lookup for both street numbers, limited to the permit window.
     expect(asked).toHaveLength(1);
